@@ -188,8 +188,14 @@
               <div class="d-grid gap-2">
                 <button class="btn btn-brand" id="btnExpJson"><i class="bi bi-filetype-json"></i> Cadangan Lengkap (.json)</button>
                 <button class="btn btn-success" id="btnExpXlsx"><i class="bi bi-file-earmark-excel"></i> Excel (.xlsx): Transaksi, Detail Dokumen, Master, Pengaturan</button>
+                <button class="btn btn-danger" id="btnExpPdf"><i class="bi bi-file-earmark-pdf"></i> Laporan PDF (.pdf)</button>
+                <button class="btn btn-primary" id="btnExpDocx"><i class="bi bi-file-earmark-word"></i> Laporan Word (.docx)</button>
+                <div class="form-check ms-1"><input class="form-check-input" type="checkbox" id="optDetail" checked><label class="form-check-label small" for="optDetail">Sertakan detail checklist dokumen tiap transaksi (PDF dan Word)</label></div>
                 <button class="btn btn-outline-secondary" id="btnExpCsv"><i class="bi bi-filetype-csv"></i> Transaksi (.csv, pemisah titik koma)</button>
-                <button class="btn btn-outline-primary" id="btnTemplate"><i class="bi bi-download"></i> Unduh Template Impor Excel</button>
+                <div class="btn-group">
+                  <button class="btn btn-outline-primary" id="btnTemplate"><i class="bi bi-download"></i> Template Excel</button>
+                  <button class="btn btn-outline-primary" id="btnTplDocx"><i class="bi bi-download"></i> Template Word</button>
+                </div>
               </div>
             </div>
           </div>
@@ -198,8 +204,8 @@
           <div class="card h-100">
             <div class="card-header"><i class="bi bi-box-arrow-in-down"></i> Impor Data</div>
             <div class="card-body">
-              <p class="small text-muted">Berkas yang didukung: .json (cadangan aplikasi), .xlsx/.xls (hasil ekspor atau template), dan .csv.</p>
-              <div class="mb-2"><input type="file" class="form-control" id="fileImpor" accept=".json,.xlsx,.xls,.csv"></div>
+              <p class="small text-muted">Berkas yang didukung: .xlsx/.xls (Excel), .docx (Word), .pdf, .json (cadangan aplikasi), dan .csv.</p>
+              <div class="mb-2"><input type="file" class="form-control" id="fileImpor" accept=".json,.xlsx,.xls,.csv,.docx,.pdf"></div>
               <div class="mb-3">
                 <div class="form-check"><input class="form-check-input" type="radio" name="modeImpor" id="modeMerge" value="merge" checked><label class="form-check-label" for="modeMerge"><strong>Gabung</strong>: tambah transaksi baru, perbarui yang ID-nya sama</label></div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="modeImpor" id="modeReplace" value="replace"><label class="form-check-label" for="modeReplace"><strong>Timpa</strong>: ganti semua data dengan isi berkas</label></div>
@@ -213,7 +219,9 @@
           <div class="alert alert-secondary small mb-0">
             <strong>Catatan:</strong> Impor Excel/CSV mengenali kolom <em>ID, Tanggal, Jenis Belanja, Uraian, Penyedia, Nominal, Cara Bayar, Catatan, Dokumen Ada</em>
             (nama dokumen dipisah " | ") atau sheet <em>Detail_Dokumen</em> (ID, Dokumen, Status = Ada/Belum). Tanggal boleh berformat dd/mm/yyyy atau yyyy-mm-dd.
-            Nama dokumen yang tidak ada di Master Dokumen akan dilewati dan dilaporkan.
+            Nama dokumen yang tidak ada di Master Dokumen akan dilewati dan dilaporkan.<br>
+            <strong>Word (.docx):</strong> yang dibaca adalah tabel "Daftar Transaksi" (hasil ekspor atau template Word). Tabel boleh Anda ubah di Word sebelum diimpor.<br>
+            <strong>PDF:</strong> hanya PDF hasil ekspor aplikasi ini yang bisa diimpor, karena data cadangan ikut tertanam di dalamnya. PDF yang disimpan ulang atau dicetak ulang dari program lain kehilangan data tersebut, dan PDF dari sumber lain tidak bisa dibaca.
           </div>
         </div>
       </div>
@@ -698,9 +706,9 @@ function download(name, blob) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 const stamp = () => { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2); };
+const backupPayload = () => ({ app: 'SPJ-BOSP', versi: 1, diekspor: new Date().toISOString(), settings: state.settings, master: state.master, transaksi: state.transaksi });
 function exportJSON() {
-  const payload = { app: 'SPJ-BOSP', versi: 1, diekspor: new Date().toISOString(), settings: state.settings, master: state.master, transaksi: state.transaksi };
-  download('SPJ-BOSP-cadangan-' + stamp() + '.json', new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  download('SPJ-BOSP-cadangan-' + stamp() + '.json', new Blob([JSON.stringify(backupPayload(), null, 2)], { type: 'application/json' }));
   notify('Cadangan JSON diunduh.');
 }
 function trxRow(t) {
@@ -742,6 +750,256 @@ function exportXLSX(forTemplate) {
   if (typeof XLSX === 'undefined') { notify('Pustaka Excel belum termuat (butuh internet saat pertama dibuka). Gunakan JSON/CSV.', 'danger'); return; }
   XLSX.writeFile(buildWorkbook(forTemplate), forTemplate ? 'SPJ-BOSP-template-impor.xlsx' : 'SPJ-BOSP-' + stamp() + '.xlsx');
   notify(forTemplate ? 'Template Excel diunduh.' : 'Excel diunduh.');
+}
+
+/* ---------- laporan PDF dan Word (tanpa pustaka luar) ---------- */
+const dotNum = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function templateTrx() {
+  const o = {}; (state.master['Makan dan Minum'] || []).slice(0, 4).forEach(d => { o[d.id] = true; });
+  return [{ id: 'T001', tanggal: todayISO(), jenis: 'Makan dan Minum', uraian: 'Konsumsi rapat penyusunan RKAS (contoh)', penyedia: 'Katering Bu Ani', nominal: 1250000, caraBayar: 'Tunai', catatan: '', dok: o }];
+}
+/* Model laporan: daftar blok yang dibaca oleh pembuat PDF maupun Word */
+function reportModel(list, tpl, detail) {
+  const st = state.settings, B = [];
+  B.push({ t: 'para', text: tpl ? 'TEMPLATE IMPOR TRANSAKSI SPJ DANA BOSP' : 'LAPORAN SPJ DANA BOSP', size: 16, bold: true, align: 'center', color: '1A2A8C' });
+  B.push({ t: 'para', text: String(st.namaSekolah).toUpperCase(), size: 12, bold: true, align: 'center' });
+  B.push({ t: 'para', text: st.alamat + ' - Tahun Anggaran ' + st.tahun, size: 9, align: 'center' });
+  B.push({ t: 'para', text: (tpl ? 'Template dibuat: ' : 'Dicetak: ') + fmtTgl(todayISO()), size: 8, align: 'center' });
+  if (tpl) B.push({ t: 'para', size: 9, text: 'Isi tabel "Daftar Transaksi" (satu baris per transaksi). Kolom "Dokumen Ada": tulis nama dokumen persis seperti di Master Dokumen, dipisah " | ". Tabel lain diabaikan saat impor.' });
+  B.push({ t: 'space' });
+  B.push({ t: 'heading', text: 'Rekap per Jenis Belanja' });
+  const rk = jenisList().map(j => {
+    const l = list.filter(t => t.jenis === j), lg = l.filter(t => stat(t).lengkap).length;
+    return [j, String(l.length), dotNum(l.reduce((a, t) => a + t.nominal, 0)), String(lg), String(l.length - lg), l.length ? Math.round(lg * 100 / l.length) + '%' : '-'];
+  });
+  const lgAll = list.filter(t => stat(t).lengkap).length;
+  rk.push(['TOTAL', String(list.length), dotNum(list.reduce((a, t) => a + t.nominal, 0)), String(lgAll), String(list.length - lgAll), list.length ? Math.round(lgAll * 100 / list.length) + '%' : '-']);
+  B.push({ t: 'table', cols: [{ h: 'Jenis Belanja', w: 30 }, { h: 'Transaksi', w: 10, a: 'c' }, { h: 'Total Nominal (Rp)', w: 18, a: 'r' }, { h: 'Lengkap', w: 10, a: 'c' }, { h: 'Belum Lengkap', w: 12, a: 'c' }, { h: '% Lengkap', w: 10, a: 'c' }], rows: rk });
+  B.push({ t: 'space' });
+  B.push({ t: 'heading', text: 'Daftar Transaksi' });
+  B.push({ t: 'table', cols: [{ h: 'ID', w: 5 }, { h: 'Tanggal', w: 10 }, { h: 'Jenis Belanja', w: 12 }, { h: 'Uraian', w: 17 }, { h: 'Penyedia', w: 11 }, { h: 'Nominal (Rp)', w: 10.5, a: 'r' },
+    { h: 'Cara Bayar', w: 8 }, { h: 'Status', w: 8 }, { h: 'Dokumen Ada', w: 26 }, { h: 'Dokumen Belum', w: 21 }, { h: 'Catatan', w: 8 }],
+    rows: list.map(t => { const s = stat(t); return [t.id, fmtTgl(t.tanggal), t.jenis, t.uraian, t.penyedia, dotNum(t.nominal), t.caraBayar, s.lengkap ? 'Lengkap' : 'Belum Lengkap',
+      s.docs.filter(d => t.dok[d.id]).map(d => d.nama).join(' | '), s.belum.map(d => d.nama).join(' | '), t.catatan]; }) });
+  if (detail && !tpl && list.length) {
+    B.push({ t: 'pagebreak' });
+    B.push({ t: 'para', text: 'DETAIL CHECKLIST DOKUMEN PER TRANSAKSI', size: 13, bold: true, color: '1A2A8C' });
+    list.forEach(t => {
+      const s = stat(t);
+      B.push({ t: 'heading', text: t.id + ' - ' + t.uraian });
+      B.push({ t: 'para', size: 9, text: t.jenis + ' | ' + fmtTgl(t.tanggal) + ' | ' + (t.penyedia || '-') + ' | Rp ' + dotNum(t.nominal) + ' | Meterai: ' + (perluMeterai(t.nominal) ? 'Perlu' : 'Tidak') + ' | Kelengkapan: ' + s.ada + '/' + s.total + ' (' + s.pct + '%)' });
+      B.push({ t: 'table', cols: [{ h: 'No', w: 5, a: 'c' }, { h: 'Dokumen', w: 34 }, { h: 'Keterangan', w: 60 }, { h: 'Status', w: 10, a: 'c', k: 'status' }],
+        rows: s.docs.map((d, i) => [String(i + 1), d.nama, d.ket, t.dok[d.id] ? 'Ada' : 'Belum']) });
+      B.push({ t: 'space' });
+    });
+  }
+  if (!tpl) {
+    B.push({ t: 'space' });
+    B.push({ t: 'sign',
+      left: [['', 0], ['Bendahara BOS,', 1], ['', 0], ['', 0], ['', 0], [st.bendahara || '(................................)', 1], ['NIP. ' + (st.nipBendahara || '..............................'), 0]],
+      right: [[st.kota + ', ____________________', 0], ['Kepala Sekolah,', 1], ['', 0], ['', 0], ['', 0], [st.kepsek, 1], ['NIP. ' + st.nipKepsek, 0]] });
+  }
+  return B;
+}
+
+function makePDF(blocks, payloadJson) {
+  const PW = 842, PH = 595, M = 36, CW = PW - 2 * M, FOOT = PH - M - 12, NAVY = '1F4FBF';
+  const ctx = document.createElement('canvas').getContext('2d');
+  const wid = (s, sz, b) => { if (ctx) { ctx.font = (b ? 'bold ' : '') + sz + 'px Arial, Helvetica, sans-serif'; return ctx.measureText(s).width; } return s.length * sz * 0.53; };
+  const clean = s => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2022/g, '-')
+    .replace(/[\r\n\t\u00A0]+/g, ' ').replace(/[^\x20-\x7E\xA1-\xFF]/g, '?');
+  const esc = s => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const f2 = n => String(Math.round(n * 100) / 100);
+  const colr = h => [0, 2, 4].map(i => f2(parseInt(h.substr(i, 2), 16) / 255)).join(' ');
+  const wrap = (text, w, sz, b) => {
+    const lines = []; let cur = '';
+    clean(text).split(' ').filter(Boolean).forEach(wd => {
+      while (wd.length > 1 && wid(wd, sz, b) > w) {
+        let k = wd.length; while (k > 1 && wid(wd.slice(0, k), sz, b) > w) k--;
+        if (cur) { lines.push(cur); cur = ''; }
+        lines.push(wd.slice(0, k)); wd = wd.slice(k);
+      }
+      const t = cur ? cur + ' ' + wd : wd;
+      if (!cur || wid(t, sz, b) <= w) cur = t; else { lines.push(cur); cur = wd; }
+    });
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [''];
+  };
+  const ax = (x, w, s, sz, b, a) => a === 'r' ? x + w - wid(s, sz, b) : (a === 'c' || a === 'center') ? x + (w - wid(s, sz, b)) / 2 : x;
+  const pages = []; let cur = null, y = M;
+  const newPage = () => { cur = { ops: [] }; pages.push(cur); y = M; };
+  const text = (x, top, sz, b, s, color) => { cur.ops.push('BT /' + (b ? 'F2' : 'F1') + ' ' + sz + ' Tf ' + colr(color || '000000') + ' rg ' + f2(x) + ' ' + f2(PH - top - sz * 0.85) + ' Td (' + esc(s) + ') Tj ET'); };
+  const rect = (x, top, w, h, fill) => { cur.ops.push((fill ? colr(fill) + ' rg ' : '') + '0.45 0.55 0.8 RG 0.5 w ' + f2(x) + ' ' + f2(PH - top - h) + ' ' + f2(w) + ' ' + f2(h) + ' re ' + (fill ? 'B' : 'S')); };
+
+  function drawTable(b) {
+    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => c.w / tot * CW), sz = 8, pad = 3, lh = sz * 1.25;
+    const prep = (cells, bold) => cells.map((c, i) => wrap(c, ws[i] - 2 * pad, sz, bold));
+    const hl = prep(b.cols.map(c => c.h), true), hh = Math.max.apply(null, hl.map(l => l.length)) * lh + 2 * pad;
+    const drawRow = (cells, lines, rh, head) => {
+      let x = M;
+      cells.forEach((c, i) => {
+        const col = b.cols[i]; let fill = head ? NAVY : null, color = head ? 'FFFFFF' : '000000', bold = head;
+        if (!head && col.k === 'status') { fill = c === 'Ada' ? 'C6EFCE' : 'FFC7CE'; color = c === 'Ada' ? '006100' : '9C0006'; bold = true; }
+        rect(x, y, ws[i], rh, fill);
+        lines[i].forEach((ln, k) => text(ax(x + pad, ws[i] - 2 * pad, ln, sz, bold, col.a), y + pad + k * lh, sz, bold, ln, color));
+        x += ws[i];
+      });
+      y += rh;
+    };
+    if (y + hh + 24 > FOOT) newPage();
+    drawRow(b.cols.map(c => c.h), hl, hh, true);
+    b.rows.forEach(r => {
+      const L = prep(r, false), rh = Math.max.apply(null, L.map(l => l.length)) * lh + 2 * pad;
+      if (y + rh > FOOT) { newPage(); drawRow(b.cols.map(c => c.h), hl, hh, true); }
+      drawRow(r, L, rh, false);
+    });
+  }
+  function drawSign(b) {
+    const n = Math.max(b.left.length, b.right.length), lh = 13, sz = 10;
+    if (y + n * lh > FOOT) newPage();
+    [[b.left, M + CW * 0.08], [b.right, M + CW * 0.56]].forEach(p => {
+      p[0].forEach((ln, i) => { const s = clean(ln[0]); text(ax(p[1], CW * 0.36, s, sz, ln[1], 'c'), y + i * lh, sz, !!ln[1], s); });
+    });
+    y += n * lh;
+  }
+  newPage();
+  blocks.forEach(b => {
+    if (b.t === 'space') y += 8;
+    else if (b.t === 'pagebreak') newPage();
+    else if (b.t === 'para' || b.t === 'heading') {
+      const sz = b.size || (b.t === 'heading' ? 11 : 10), bold = !!b.bold || b.t === 'heading', color = b.color || (b.t === 'heading' ? '1A2A8C' : '000000');
+      const lines = wrap(b.text, CW, sz, bold), lh = sz * 1.3;
+      if (b.t === 'heading' && y + lh * lines.length + 105 > FOOT) newPage();
+      lines.forEach(ln => { if (y + lh > FOOT) newPage(); text(ax(M, CW, ln, sz, bold, b.align), y, sz, bold, ln, color); y += lh; });
+      y += b.t === 'heading' ? 3 : 2;
+    } else if (b.t === 'table') drawTable(b);
+    else if (b.t === 'sign') drawSign(b);
+  });
+  pages.forEach((p, i) => {
+    cur = p; const s = 'Halaman ' + (i + 1) + ' dari ' + pages.length;
+    text(M, PH - M + 2, 8, false, 'Aplikasi SPJ BOSP', '7F7F7F'); text(PW - M - wid(s, 8, false), PH - M + 2, 8, false, s, '7F7F7F');
+  });
+  const base = 7, objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R /SPJData 6 0 R >>';
+  objs[2] = '<< /Type /Pages /Kids [' + pages.map((_, i) => (base + 2 * i) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>';
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  objs[5] = '<< /Title (Laporan SPJ Dana BOSP) /Producer (Aplikasi SPJ BOSP) >>';
+  const b64 = btoa(unescape(encodeURIComponent(payloadJson))).replace(/(.{76})/g, '$1\n');
+  const data = 'SPJBOSP-DATA-BEGIN\n' + b64 + '\nSPJBOSP-DATA-END';
+  objs[6] = '<< /Length ' + data.length + ' >>\nstream\n' + data + '\nendstream';
+  pages.forEach((p, i) => {
+    const c = p.ops.join('\n');
+    objs[base + 2 * i] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + (base + 2 * i + 1) + ' 0 R >>';
+    objs[base + 2 * i + 1] = '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream';
+  });
+  let out = '%PDF-1.4\n%\u00E2\u00E3\u00CF\u00D3\n'; const off = [];
+  for (let i = 1; i < objs.length; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+  const xr = out.length; out += 'xref\n0 ' + objs.length + '\n0000000000 65535 f \n';
+  for (let i = 1; i < objs.length; i++) out += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + objs.length + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+  const u8 = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u8[i] = out.charCodeAt(i) & 255;
+  return new Blob([u8], { type: 'application/pdf' });
+}
+
+/* ---- ZIP minimal (simpan tanpa kompresi) untuk membuat .docx ---- */
+const CRC_T = (function () { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  files.forEach(f => {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), nm);
+    off += 30 + nm.length + sz;
+  });
+  const cdSize = cen.reduce((a, p) => a + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+async function unzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) { if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; } }
+  if (e < 0) throw new Error('Berkas bukan format .docx yang valid.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ent = {}, dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Struktur .docx rusak.');
+    const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    ent[dec.decode(u8.subarray(p + 46, p + 46 + nl))] = { method: method, csz: csz, lo: lo }; p += 46 + nl + el + cl;
+  }
+  return {
+    get: async function (name) {
+      const m = ent[name]; if (!m) return null;
+      const start = m.lo + 30 + dv.getUint16(m.lo + 26, true) + dv.getUint16(m.lo + 28, true), data = u8.subarray(start, start + m.csz);
+      if (m.method === 0) return data;
+      if (m.method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('Browser ini belum bisa membaca .docx. Pakai Chrome, Edge, atau Firefox versi terbaru.');
+        return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      }
+      throw new Error('Metode kompresi .docx tidak didukung.');
+    }
+  };
+}
+
+function makeDOCX(blocks) {
+  const X = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const run = (t, o) => '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>' + (o.bold ? '<w:b/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') + '<w:sz w:val="' + Math.round(o.size * 2) + '"/></w:rPr><w:t xml:space="preserve">' + X(t) + '</w:t></w:r>';
+  const par = (t, o) => '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '"/>' + (o.align ? '<w:jc w:val="' + o.align + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : run(t, o)) + '</w:p>';
+  const TW = 15398, bd = (n, v) => '<w:' + n + ' w:val="' + v + '" w:sz="4" w:space="0" w:color="7F93C8"/>';
+  const cell = (w, t, o) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' + par(t, { size: 8, bold: o.bold, color: o.color, align: o.align, after: 0 }) + '</w:tc>';
+  const jc = a => a === 'r' ? 'right' : (a === 'c' ? 'center' : undefined);
+  function table(b) {
+    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => Math.floor(c.w / tot * TW));
+    let x = '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(n => bd(n, 'single')).join('') +
+      '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+      ws.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>';
+    x += '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + b.cols.map((c, i) => cell(ws[i], c.h, { bold: true, color: 'FFFFFF', fill: '1F4FBF', align: jc(c.a) })).join('') + '</w:tr>';
+    b.rows.forEach(r => {
+      x += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r.map((v, i) => {
+        const c = b.cols[i]; if (c.k === 'status') return cell(ws[i], v, { bold: true, color: v === 'Ada' ? '006100' : '9C0006', fill: v === 'Ada' ? 'C6EFCE' : 'FFC7CE', align: jc(c.a) });
+        return cell(ws[i], v, { align: jc(c.a) });
+      }).join('') + '</w:tr>';
+    });
+    return x + '</w:tbl>';
+  }
+  function sign(b) {
+    const half = Math.floor(TW / 2), nb = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(n => bd(n, 'nil').replace(/ w:sz="4" w:space="0" w:color="7F93C8"/, '')).join('');
+    const col = lines => '<w:tc><w:tcPr><w:tcW w:w="' + half + '" w:type="dxa"/></w:tcPr>' + lines.map(l => par(l[0], { size: 10, bold: !!l[1], align: 'center', after: 0 })).join('') + '</w:tc>';
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + nb + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + half + '"/><w:gridCol w:w="' + half + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + col(b.left) + col(b.right) + '</w:tr></w:tbl>';
+  }
+  let body = '';
+  blocks.forEach(b => {
+    if (b.t === 'space') body += par('', { size: 6, after: 0 });
+    else if (b.t === 'pagebreak') body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    else if (b.t === 'para') body += par(b.text, { size: b.size || 10, bold: b.bold, color: b.color, align: jc(b.align === 'center' ? 'c' : b.align === 'right' ? 'r' : '') });
+    else if (b.t === 'heading') body += par(b.text, { size: 11, bold: true, color: '1A2A8C', before: 120, keep: true });
+    else if (b.t === 'table') body += table(b);
+    else if (b.t === 'sign') body += sign(b);
+  });
+  body += par('', { size: 4, after: 0 });
+  const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body +
+    '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const enc = new TextEncoder(), H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    { name: '[Content_Types].xml', data: enc.encode(H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>') },
+    { name: '_rels/.rels', data: enc.encode(H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+    { name: 'word/document.xml', data: enc.encode(doc) }
+  ]);
+}
+function exportPDF() {
+  download('SPJ-BOSP-laporan-' + stamp() + '.pdf', makePDF(reportModel(state.transaksi, false, $('#optDetail').checked), JSON.stringify(backupPayload())));
+  notify('Laporan PDF diunduh.');
+}
+function exportDOCX(tpl) {
+  download(tpl ? 'SPJ-BOSP-template-impor.docx' : 'SPJ-BOSP-laporan-' + stamp() + '.docx', makeDOCX(reportModel(tpl ? templateTrx() : state.transaksi, !!tpl, !tpl && $('#optDetail').checked)));
+  notify(tpl ? 'Template Word diunduh.' : 'Laporan Word diunduh.');
 }
 
 /* ---------- impor ---------- */
@@ -860,6 +1118,29 @@ function importWorkbook(wb, mode, report) {
   }
   applyIncoming(rowsToIncoming(trxRows, detRows), mode, report);
 }
+async function importDocx(buf, mode, report) {
+  const z = await unzip(buf), xml = await z.get('word/document.xml');
+  if (!xml) throw new Error('Berkas Word tidak berisi dokumen yang bisa dibaca.');
+  const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Isi berkas Word tidak bisa dibaca.');
+  const direct = (el, name) => Array.from(el.childNodes).filter(n => n.nodeName === name);
+  const tables = Array.from(doc.getElementsByTagName('w:tbl')).map(tbl => direct(tbl, 'w:tr').map(tr => direct(tr, 'w:tc').map(tc =>
+    Array.from(tc.getElementsByTagName('w:p')).map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')).join(' ').trim())));
+  const t = tables.find(rows => rows.length && (function (h) { return h.indexOf('id') >= 0 && h.indexOf('jenisbelanja') >= 0 && h.indexOf('uraian') >= 0; })(rows[0].map(norm)));
+  if (!t) throw new Error('Tabel "Daftar Transaksi" tidak ditemukan di berkas Word. Gunakan hasil ekspor atau template Word dari aplikasi ini.');
+  const head = t[0].map(h => h.trim());
+  const rows = t.slice(1).filter(r => r.some(c => c !== '')).map(r => { const o = {}; head.forEach((h, i) => { o[h] = r[i] === undefined ? '' : r[i]; }); return o; });
+  applyIncoming(rowsToIncoming(rows, null), mode, report);
+}
+function importPDF(buf, mode, report) {
+  const u8 = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+  const m = /SPJBOSP-DATA-BEGIN\s+([A-Za-z0-9+\/=\s]+?)\s+SPJBOSP-DATA-END/.exec(s);
+  if (!m) throw new Error('PDF ini bukan hasil ekspor aplikasi SPJ BOSP (atau sudah disimpan ulang oleh program lain sehingga data di dalamnya hilang). Gunakan PDF hasil ekspor asli, atau impor lewat Excel/Word/JSON.');
+  let obj;
+  try { obj = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ''))))); } catch (e) { throw new Error('Data di dalam PDF rusak.'); }
+  importJSONData(obj, mode, report);
+}
 function showReport(report, err) {
   const box = $('#hasilImpor');
   if (err) { box.innerHTML = '<div class="alert alert-danger mb-0">' + esc(err) + '</div>'; return; }
@@ -880,7 +1161,10 @@ async function doImport() {
     else if (ext === 'xlsx' || ext === 'xls') {
       if (typeof XLSX === 'undefined') throw new Error('Pustaka Excel belum termuat (butuh internet saat pertama dibuka). Gunakan berkas JSON atau CSV.');
       importWorkbook(XLSX.read(await f.arrayBuffer(), { type: 'array' }), mode, report);
-    } else throw new Error('Jenis berkas tidak didukung. Gunakan .json, .xlsx, .xls, atau .csv.');
+    } else if (ext === 'docx') await importDocx(await f.arrayBuffer(), mode, report);
+    else if (ext === 'pdf') importPDF(await f.arrayBuffer(), mode, report);
+    else if (ext === 'doc') throw new Error('Format .doc lama tidak didukung. Buka di Word lalu simpan sebagai .docx.');
+    else throw new Error('Jenis berkas tidak didukung. Gunakan .xlsx, .docx, .pdf, .json, atau .csv.');
     save(); renderAll(); showReport(report); notify('Impor berhasil.');
   } catch (e) {
     state = sanitizeState(JSON.parse(backup)); showReport(null, 'Impor gagal: ' + (e && e.message ? e.message : e) + '. Data lama tidak diubah.');
@@ -939,6 +1223,9 @@ function initEvents() {
   $('#btnExpJson').addEventListener('click', exportJSON);
   $('#btnExpXlsx').addEventListener('click', () => exportXLSX(false));
   $('#btnExpCsv').addEventListener('click', exportCSV);
+  $('#btnExpPdf').addEventListener('click', exportPDF);
+  $('#btnExpDocx').addEventListener('click', () => exportDOCX(false));
+  $('#btnTplDocx').addEventListener('click', () => exportDOCX(true));
   $('#btnTemplate').addEventListener('click', () => exportXLSX(true));
   $('#btnImpor').addEventListener('click', doImport);
 }
