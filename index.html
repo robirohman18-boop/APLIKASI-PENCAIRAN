@@ -25,6 +25,19 @@
   .btn-brand { background:var(--brand); border-color:var(--brand); color:#fff; }
   .btn-brand:hover { background:var(--navy); border-color:var(--navy); color:#fff; }
   #printArea { display:none; }
+  .dv { font-family:Arial,Helvetica,sans-serif; color:#000; font-size:10.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .dv table.dt { width:100%; border-collapse:collapse; table-layout:fixed; margin:6px 0; }
+  .dv table.dt th, .dv table.dt td { border:1px solid #6b83c4; padding:3px 5px; vertical-align:top; word-wrap:break-word; }
+  .dv table.dt th { background:#1f4fbf; color:#fff; }
+  .dv table.dt.plain td { border:0; padding:1px 3px; }
+  .dv table.dt tr.tot td { background:#eaf4ff; font-weight:700; }
+  .dv .drule { border:0; border-top:3px double #1a2a8c; margin:6px 0 10px; }
+  .dv .dsign { display:flex; margin-top:6px; page-break-inside:avoid; break-inside:avoid; }
+  .dv .dsign > div { flex:1; text-align:center; padding:0 4px; }
+  .dv .dbox { border:1.5px dashed #9db7e8; background:#f7faff; display:flex; align-items:center; justify-content:center; text-align:center; color:#7f7f7f; margin:6px 0; padding:8px; }
+  .dv .pgbrk { page-break-after:always; break-after:page; }
+  .paper { background:#fff; max-width:794px; margin:0 auto; padding:36px 42px; box-shadow:0 1px 6px rgba(0,0,0,.2); }
+  .paper .pgbrk { border-top:2px dashed #9db7e8; margin:22px -42px; page-break-after:auto; }
   .print-sheet { font-family:Arial,Helvetica,sans-serif; color:#000; font-size:12px; }
   .print-sheet h1 { font-size:18px; text-align:center; margin:0 0 2px; color:#1a2a8c; }
   .print-sheet .sub { text-align:center; margin:0; }
@@ -57,6 +70,7 @@
         <ul class="nav nav-pills flex-nowrap overflow-auto" id="mainNav">
           <li class="nav-item"><button class="nav-link active" data-view="dasbor"><i class="bi bi-speedometer2"></i> Dasbor</button></li>
           <li class="nav-item"><button class="nav-link" data-view="transaksi"><i class="bi bi-receipt"></i> Transaksi</button></li>
+          <li class="nav-item"><button class="nav-link" data-view="dokumen"><i class="bi bi-file-earmark-text"></i> Dokumen SPJ</button></li>
           <li class="nav-item"><button class="nav-link" data-view="master"><i class="bi bi-list-check"></i> Master Dokumen</button></li>
           <li class="nav-item"><button class="nav-link" data-view="pengaturan"><i class="bi bi-gear"></i> Pengaturan</button></li>
           <li class="nav-item"><button class="nav-link" data-view="io"><i class="bi bi-arrow-left-right"></i> Ekspor / Impor</button></li>
@@ -125,6 +139,48 @@
       </div>
     </section>
 
+    <!-- DOKUMEN SPJ -->
+    <section id="view-dokumen" class="view">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-lg-7"><label class="form-label small mb-1" for="dkTrx">Pilih transaksi</label><select id="dkTrx" class="form-select form-select-sm"></select></div>
+            <div class="col-lg-5 small" id="dkSum"></div>
+          </div>
+          <div class="small text-muted mt-2">Dokumen dibuat otomatis dari data transaksi, data sekolah (Pengaturan), dan checklist Master Dokumen. Lengkapi data tambahan di bawah, lalu cetak atau unduh sebagai Word / PDF.</div>
+        </div>
+      </div>
+      <div id="dkEmpty" class="alert alert-info d-none">Belum ada transaksi. Tambahkan transaksi pada menu Transaksi (atau muat data contoh di Dasbor) agar dokumen SPJ dapat dibuat.</div>
+      <div id="dkMain" class="row g-3 d-none">
+        <div class="col-xl-5">
+          <div class="card mb-3"><div class="card-header">Data Tambahan Dokumen</div><div class="card-body" id="dkForm"></div></div>
+          <div class="card" id="dkItemsCard"><div class="card-header d-flex justify-content-between align-items-center">Rincian Barang / Jasa
+              <span><button type="button" class="btn btn-sm btn-outline-secondary" id="dkSamakan" title="Ubah nominal transaksi sama dengan total rincian"><i class="bi bi-arrow-repeat"></i> Samakan nominal</button>
+              <button type="button" class="btn btn-sm btn-brand" id="dkAddItem"><i class="bi bi-plus-lg"></i> Baris</button></span></div>
+            <div class="card-body"><div class="table-responsive"><table class="table table-sm align-middle mb-1"><thead><tr><th>Uraian</th><th>Jml</th><th>Satuan</th><th>Harga (Rp)</th><th></th></tr></thead><tbody id="dkItemsBody"></tbody></table></div>
+              <div class="small" id="dkItemsInfo"></div></div></div>
+        </div>
+        <div class="col-xl-7">
+          <div class="card mb-3"><div class="card-header">Daftar Dokumen</div>
+            <div class="card-body">
+              <div class="table-responsive"><table class="table table-sm align-middle mb-2"><tbody id="dkList"></tbody></table></div>
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                <button type="button" class="btn btn-sm btn-light" id="dkSelAll">Pilih semua</button><button type="button" class="btn btn-sm btn-light" id="dkSelNone">Kosongkan</button>
+                <div class="form-check ms-2"><input class="form-check-input" type="checkbox" id="dkCover" checked><label class="form-check-label small" for="dkCover">Sertakan sampul daftar dokumen</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="dkLabel"><label class="form-check-label small" for="dkLabel">Label nomor dokumen</label></div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-brand" id="dkCetak"><i class="bi bi-printer"></i> Cetak</button>
+                <button type="button" class="btn btn-outline-primary" id="dkWord"><i class="bi bi-file-earmark-word"></i> Word</button>
+                <button type="button" class="btn btn-outline-danger" id="dkPdf"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+                <button type="button" class="btn btn-outline-success" id="dkCentang" title="Tandai dokumen terpilih sebagai Ada di checklist"><i class="bi bi-check2-square"></i> Centang di checklist</button>
+              </div>
+            </div></div>
+          <div class="card"><div class="card-header">Pratinjau</div><div class="card-body bg-light"><div class="paper dv" id="dkPreview"></div></div></div>
+        </div>
+      </div>
+    </section>
+
     <!-- MASTER -->
     <section id="view-master" class="view">
       <div class="card mb-3">
@@ -160,6 +216,11 @@
                 <div class="col-md-6"><label class="form-label">Tahun Anggaran</label><input type="number" class="form-control" id="set_tahun" min="2000" max="2100"></div>
                 <div class="col-md-6"><label class="form-label">Batas Nominal Meterai (Rp)</label><input type="number" class="form-control" id="set_batasMeterai" min="0" step="1000">
                   <div class="form-text">Kuitansi umumnya bermeterai bila nominal sama dengan atau di atas batas ini. Sesuaikan dengan ketentuan yang berlaku.</div></div>
+                <div class="col-md-6"><label class="form-label">Pemerintah (kop dokumen)</label><input class="form-control" id="set_pemda"></div>
+                <div class="col-md-6"><label class="form-label">Dinas / Instansi (kop dokumen)</label><input class="form-control" id="set_dinas"></div>
+                <div class="col-md-6"><label class="form-label">Telepon</label><input class="form-control" id="set_telp"></div>
+                <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" id="set_email"></div>
+                <div class="col-md-6"><label class="form-label">Saldo Awal / Penerimaan Dana BOSP (Rp)</label><input type="number" class="form-control" id="set_saldoAwal" min="0"><div class="form-text">Dipakai pada Buku Kas Umum.</div></div>
                 <div class="col-12"><button type="submit" class="btn btn-brand"><i class="bi bi-check-lg"></i> Simpan Pengaturan</button></div>
               </form>
             </div>
@@ -300,7 +361,8 @@ const CARA_BAYAR = ['Tunai', 'Transfer Bank', 'SIPLah'];
 const SET_LABEL = {
   namaSekolah: 'Nama Sekolah', alamat: 'Alamat', kepsek: 'Kepala Sekolah', nipKepsek: 'NIP Kepala Sekolah',
   bendahara: 'Bendahara BOS', nipBendahara: 'NIP Bendahara BOS', kota: 'Kota', tahun: 'Tahun Anggaran',
-  batasMeterai: 'Batas Nominal Meterai (Rp)'
+  batasMeterai: 'Batas Nominal Meterai (Rp)',
+  pemda: 'Pemerintah (kop)', dinas: 'Dinas / Instansi (kop)', telp: 'Telepon', email: 'Email', saldoAwal: 'Saldo Awal / Penerimaan Dana BOSP (Rp)'
 };
 
 const $ = (s, r) => (r || document).querySelector(s);
@@ -320,7 +382,8 @@ function defaultSettings() {
   return {
     namaSekolah: 'SDN Cibuntu 01', alamat: 'Jl. Raya Setu Desa Cibuntu, Kec. Cibitung',
     kepsek: 'Hj. MAMAS SUHERTI, S.Pd., M.Pd', nipKepsek: '197010241991032003',
-    bendahara: '', nipBendahara: '', kota: 'Cibitung', tahun: new Date().getFullYear(), batasMeterai: 5000000
+    bendahara: '', nipBendahara: '', kota: 'Cibitung', tahun: new Date().getFullYear(), batasMeterai: 5000000,
+    pemda: 'PEMERINTAH KABUPATEN BEKASI', dinas: 'DINAS PENDIDIKAN', telp: '', email: '', saldoAwal: 0
   };
 }
 function defaultMaster() {
@@ -371,6 +434,58 @@ function defaultMaster() {
 }
 function freshState() { return { settings: defaultSettings(), master: defaultMaster(), transaksi: [] }; }
 
+const NUM_SET = ['tahun', 'batasMeterai', 'saldoAwal'];
+const KNOWN_JENIS = ['Makan dan Minum', 'Cetak dan Fotocopy', 'Jasa Upah Tukang', 'Alat dan Bahan Bangunan'];
+const J_MM = KNOWN_JENIS[0], J_CF = KNOWN_JENIS[1], J_UT = KNOWN_JENIS[2], J_AB = KNOWN_JENIS[3];
+/* Data tambahan per transaksi untuk membuat dokumen SPJ (disimpan di transaksi.spj) */
+const SPJ_FIELDS = [
+  { g: 'Umum', k: 'tglDokumen', l: 'Tanggal dokumen (kuitansi, nota, BAST)', ty: 'date', h: 'Kosong = tanggal transaksi' },
+  { g: 'Umum', k: 'nomorBukti', l: 'No. Bukti kuitansi', h: 'Kosong = dibuat otomatis' },
+  { g: 'Penyedia / toko', k: 'alamatPenyedia', l: 'Alamat penyedia', j: [J_MM, J_CF, J_AB, '*'] },
+  { g: 'Penyedia / toko', k: 'telpPenyedia', l: 'Telp / WA penyedia', j: [J_MM, J_CF, J_AB, '*'] },
+  { g: 'Penyedia / toko', k: 'npwpPenyedia', l: 'NPWP / NIK penyedia' },
+  { g: 'Penyedia / toko', k: 'pimpinanPenyedia', l: 'Nama pimpinan / pemilik', j: [J_MM, J_CF, J_AB, '*'] },
+  { g: 'Faktur, pesanan, serah terima', k: 'nomorFaktur', l: 'No. Faktur / Nota', j: [J_MM, J_CF, J_AB, '*'] },
+  { g: 'Faktur, pesanan, serah terima', k: 'nomorSP', l: 'No. Surat Pesanan', j: [J_CF, J_AB, '*'] },
+  { g: 'Faktur, pesanan, serah terima', k: 'tglSP', l: 'Tanggal Surat Pesanan', ty: 'date', j: [J_CF, J_AB, '*'] },
+  { g: 'Faktur, pesanan, serah terima', k: 'nomorBAST', l: 'No. BAST', j: [J_CF, J_AB, '*'] },
+  { g: 'Kegiatan / rapat', k: 'nomorSurat', l: 'No. Surat undangan', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'sifat', l: 'Sifat surat', h: 'Kosong = Penting', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'agenda', l: 'Nama kegiatan / agenda', h: 'Kosong = uraian transaksi', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'tglKegiatan', l: 'Tanggal kegiatan', ty: 'date', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'waktu', l: 'Waktu', h: 'Kosong = 08.00 WIB s.d. selesai', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'tempatKeg', l: 'Tempat', h: 'Kosong = Ruang Rapat sekolah', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'pimpinanRapat', l: 'Pimpinan rapat', h: 'Kosong = Kepala Sekolah', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'notulis', l: 'Notulis (Nama | Jabatan)', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'peserta', l: 'Peserta (satu baris: Nama | Jabatan)', ty: 'area', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'ringkasan', l: 'Ringkasan pembahasan', ty: 'area', j: [J_MM] },
+  { g: 'Kegiatan / rapat', k: 'keputusan', l: 'Keputusan rapat (satu baris per butir)', ty: 'area', j: [J_MM] },
+  { g: 'Pekerjaan tukang', k: 'nomorSPK', l: 'No. SPK / Surat Tugas', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'pekerjaan', l: 'Jenis pekerjaan', h: 'Kosong = uraian transaksi', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'lokasiKerja', l: 'Lokasi pekerjaan', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'tglMulai', l: 'Tanggal mulai', ty: 'date', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'tglSelesai', l: 'Tanggal selesai', ty: 'date', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'hariKerja', l: 'Jumlah hari kerja', ty: 'number', h: 'Kosong = dihitung Senin-Jumat', j: [J_UT] },
+  { g: 'Pekerjaan tukang', k: 'pekerja', l: 'Pekerja (satu baris: Nama | Jabatan | NIK | Upah per hari)', ty: 'area', j: [J_UT] },
+  { g: 'Pajak', k: 'jenisPajak', l: 'Jenis pajak', h: 'Kosong = bawaan sesuai jenis belanja', j: [J_MM, J_UT, J_AB, '*'] },
+  { g: 'Pajak', k: 'tarifPajak', l: 'Tarif pajak (%)', ty: 'number', j: [J_MM, J_UT, J_AB, '*'] },
+  { g: 'Pajak', k: 'kodeBilling', l: 'Kode billing / NTPN', j: [J_MM, J_UT, J_AB, '*'] },
+  { g: 'Pajak', k: 'tglSetor', l: 'Tanggal setor', ty: 'date', j: [J_MM, J_UT, J_AB, '*'] },
+  { g: 'Pembayaran non-tunai', k: 'bankRek', l: 'Bank / No. rekening / VA', j: [J_CF, J_AB, '*'] },
+  { g: 'Pembayaran non-tunai', k: 'noRef', l: 'No. referensi transaksi', j: [J_CF, J_AB, '*'] },
+  { g: 'RAB dan RKAS', k: 'kodeKegiatan', l: 'Kode kegiatan RKAS' },
+  { g: 'RAB dan RKAS', k: 'kodeRekening', l: 'Kode rekening' },
+  { g: 'RAB dan RKAS', k: 'sumberDana', l: 'Sumber dana', h: 'Kosong = BOSP Reguler' },
+  { g: 'RAB dan RKAS', k: 'pagu', l: 'Pagu RKAS untuk transaksi ini (Rp)', ty: 'number' }
+];
+function sanitizeSpj(o) {
+  const r = {}; if (!o || typeof o !== 'object') return r;
+  SPJ_FIELDS.forEach(f => { if (o[f.k] != null && String(o[f.k]).trim() !== '') r[f.k] = String(o[f.k]).slice(0, 4000); });
+  if (Array.isArray(o.items)) r.items = o.items.slice(0, 200).map(i => ({ uraian: String((i && i.uraian) || '').slice(0, 300), jumlah: Number(i && i.jumlah) || 0,
+    satuan: String((i && i.satuan) || '').slice(0, 30), harga: Math.max(0, Math.round(Number(i && i.harga) || 0)), ket: String((i && i.ket) || '').slice(0, 300) })).filter(i => i.uraian || i.harga);
+  return r;
+}
+
 /* ---------- sanitasi & penyimpanan ---------- */
 function validISO(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime()); }
 function sanitizeState(d) {
@@ -379,7 +494,7 @@ function sanitizeState(d) {
   const src = (d.settings && typeof d.settings === 'object') ? d.settings : {};
   Object.keys(def).forEach(k => {
     if (src[k] === undefined || src[k] === null) return;
-    s[k] = (k === 'tahun' || k === 'batasMeterai') ? (Number(src[k]) || def[k]) : String(src[k]);
+    s[k] = (NUM_SET.indexOf(k) >= 0) ? (Number(src[k]) || def[k]) : String(src[k]);
   });
   let master;
   if (d.master && typeof d.master === 'object' && !Array.isArray(d.master)) {
@@ -404,7 +519,7 @@ function sanitizeState(d) {
     trx.push({
       id: id, tanggal: validISO(t.tanggal) ? t.tanggal : '', jenis: String(t.jenis || ''), uraian: String(t.uraian || ''),
       penyedia: String(t.penyedia || ''), nominal: Math.max(0, Math.round(Number(t.nominal) || 0)),
-      caraBayar: String(t.caraBayar || ''), catatan: String(t.catatan || ''), dok: dok
+      caraBayar: String(t.caraBayar || ''), catatan: String(t.catatan || ''), dok: dok, spj: sanitizeSpj(t.spj)
     });
   });
   return { settings: s, master: master, transaksi: trx };
@@ -470,6 +585,7 @@ function showView(name) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
   $$('#mainNav .nav-link').forEach(b => b.classList.toggle('active', b.dataset.view === name));
   if (name === 'dasbor') renderDasbor();
+  if (name === 'dokumen') renderDok();
 }
 
 /* ---------- DASBOR ---------- */
@@ -532,7 +648,7 @@ function renderTrx() {
       '</td><td class="text-end text-nowrap">' + fmtRp(t.nominal) + '</td><td>' + (perluMeterai(t.nominal) ? '<span class="badge text-bg-warning">Perlu</span>' : '<span class="text-muted small">Tidak</span>') +
       '</td><td style="min-width:130px"><div class="progress"><div class="progress-bar ' + bar + '" style="width:' + s.pct + '%"></div></div><small class="text-muted">' + s.ada + '/' + s.total + ' (' + s.pct + '%)</small></td><td>' +
       (s.lengkap ? '<span class="badge text-bg-success">Lengkap</span>' : '<span class="badge text-bg-warning">Belum Lengkap</span>') +
-      '</td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" title="Cetak" data-act="cetak" data-id="' + esc(t.id) + '"><i class="bi bi-printer"></i></button> ' +
+      '</td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-success" title="Dokumen SPJ" data-act="dok" data-id="' + esc(t.id) + '"><i class="bi bi-file-earmark-text"></i></button> <button class="btn btn-sm btn-outline-secondary" title="Cetak" data-act="cetak" data-id="' + esc(t.id) + '"><i class="bi bi-printer"></i></button> ' +
       '<button class="btn btn-sm btn-outline-primary" title="Edit / checklist" data-act="edit" data-id="' + esc(t.id) + '"><i class="bi bi-pencil-square"></i></button> ' +
       '<button class="btn btn-sm btn-outline-danger" title="Hapus" data-act="hapus" data-id="' + esc(t.id) + '"><i class="bi bi-trash"></i></button></td></tr>';
   }).join('') : '<tr><td colspan="10" class="text-center text-muted py-4">Tidak ada transaksi yang cocok.</td></tr>';
@@ -660,7 +776,7 @@ function saveSettings(ev) {
   ev.preventDefault();
   Object.keys(SET_LABEL).forEach(k => {
     const v = $('#set_' + k).value;
-    state.settings[k] = (k === 'tahun' || k === 'batasMeterai') ? (Number(v) || defaultSettings()[k]) : v.trim();
+    state.settings[k] = (NUM_SET.indexOf(k) >= 0) ? (Number(v) || defaultSettings()[k]) : v.trim();
   });
   save(); renderAll(); notify('Pengaturan disimpan.');
 }
@@ -795,18 +911,19 @@ function reportModel(list, tpl, detail) {
   }
   if (!tpl) {
     B.push({ t: 'space' });
-    B.push({ t: 'sign',
-      left: [['', 0], ['Bendahara BOS,', 1], ['', 0], ['', 0], ['', 0], [st.bendahara || '(................................)', 1], ['NIP. ' + (st.nipBendahara || '..............................'), 0]],
-      right: [[st.kota + ', ____________________', 0], ['Kepala Sekolah,', 1], ['', 0], ['', 0], ['', 0], [st.kepsek, 1], ['NIP. ' + st.nipKepsek, 0]] });
+    B.push({ t: 'sign', cols: [
+      [['', 0], ['Bendahara BOS,', 1], ['', 0], ['', 0], ['', 0], [st.bendahara || '(................................)', 1], ['NIP. ' + (st.nipBendahara || '..............................'), 0]],
+      [[st.kota + ', ____________________', 0], ['Kepala Sekolah,', 1], ['', 0], ['', 0], ['', 0], [st.kepsek, 1], ['NIP. ' + st.nipKepsek, 0]]] });
   }
   return B;
 }
 
-function makePDF(blocks, payloadJson) {
-  const PW = 842, PH = 595, M = 36, CW = PW - 2 * M, FOOT = PH - M - 12, NAVY = '1F4FBF';
+function makePDF(blocks, payloadJson, opt) {
+  opt = opt || {};
+  const PW = opt.portrait ? 595 : 842, PH = opt.portrait ? 842 : 595, M = opt.portrait ? 54 : 36, CW = PW - 2 * M, FOOT = PH - M - 12, NAVY = '1F4FBF';
   const ctx = document.createElement('canvas').getContext('2d');
   const wid = (s, sz, b) => { if (ctx) { ctx.font = (b ? 'bold ' : '') + sz + 'px Arial, Helvetica, sans-serif'; return ctx.measureText(s).width; } return s.length * sz * 0.53; };
-  const clean = s => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2022/g, '-')
+  const clean = s => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2022/g, '-').replace(/\u2713/g, 'v')
     .replace(/[\r\n\t\u00A0]+/g, ' ').replace(/[^\x20-\x7E\xA1-\xFF]/g, '?');
   const esc = s => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
   const f2 = n => String(Math.round(n * 100) / 100);
@@ -825,52 +942,74 @@ function makePDF(blocks, payloadJson) {
     if (cur) lines.push(cur);
     return lines.length ? lines : [''];
   };
-  const ax = (x, w, s, sz, b, a) => a === 'r' ? x + w - wid(s, sz, b) : (a === 'c' || a === 'center') ? x + (w - wid(s, sz, b)) / 2 : x;
+  const wrapML = (text, w, sz, b) => { let out = []; String(text == null ? '' : text).split('\n').forEach(r => { out = out.concat(wrap(r, w, sz, b)); }); return out; };
+  const ax = (x, w, s, sz, b, a) => (a === 'r' || a === 'right') ? x + w - wid(s, sz, b) : (a === 'c' || a === 'center') ? x + (w - wid(s, sz, b)) / 2 : x;
   const pages = []; let cur = null, y = M;
   const newPage = () => { cur = { ops: [] }; pages.push(cur); y = M; };
   const text = (x, top, sz, b, s, color) => { cur.ops.push('BT /' + (b ? 'F2' : 'F1') + ' ' + sz + ' Tf ' + colr(color || '000000') + ' rg ' + f2(x) + ' ' + f2(PH - top - sz * 0.85) + ' Td (' + esc(s) + ') Tj ET'); };
   const rect = (x, top, w, h, fill) => { cur.ops.push((fill ? colr(fill) + ' rg ' : '') + '0.45 0.55 0.8 RG 0.5 w ' + f2(x) + ' ' + f2(PH - top - h) + ' ' + f2(w) + ' ' + f2(h) + ' re ' + (fill ? 'B' : 'S')); };
+  const hline = (x, top, w, color, lw) => { cur.ops.push(colr(color) + ' RG ' + lw + ' w ' + f2(x) + ' ' + f2(PH - top) + ' m ' + f2(x + w) + ' ' + f2(PH - top) + ' l S'); };
+  const check = (cx, top, sz) => { const base = PH - top - sz * 0.85; cur.ops.push('0 0.4 0.1 RG 1.2 w ' + f2(cx - 3) + ' ' + f2(base + 3) + ' m ' + f2(cx - 1) + ' ' + f2(base) + ' l ' + f2(cx + 4) + ' ' + f2(base + 7) + ' l S'); };
 
   function drawTable(b) {
-    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => c.w / tot * CW), sz = 8, pad = 3, lh = sz * 1.25;
+    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => c.w / tot * CW), sz = b.size || 8, pad = b.plain ? 2 : 3, lh = sz * 1.25;
     const prep = (cells, bold) => cells.map((c, i) => wrap(c, ws[i] - 2 * pad, sz, bold));
-    const hl = prep(b.cols.map(c => c.h), true), hh = Math.max.apply(null, hl.map(l => l.length)) * lh + 2 * pad;
-    const drawRow = (cells, lines, rh, head) => {
+    const heads = b.plain ? null : prep(b.cols.map(c => c.h), true);
+    const hh = heads ? Math.max.apply(null, heads.map(l => l.length)) * lh + 2 * pad : 0;
+    const drawRow = (cells, lines, rh, head, total) => {
       let x = M;
       cells.forEach((c, i) => {
-        const col = b.cols[i]; let fill = head ? NAVY : null, color = head ? 'FFFFFF' : '000000', bold = head;
-        if (!head && col.k === 'status') { fill = c === 'Ada' ? 'C6EFCE' : 'FFC7CE'; color = c === 'Ada' ? '006100' : '9C0006'; bold = true; }
-        rect(x, y, ws[i], rh, fill);
-        lines[i].forEach((ln, k) => text(ax(x + pad, ws[i] - 2 * pad, ln, sz, bold, col.a), y + pad + k * lh, sz, bold, ln, color));
+        const col = b.cols[i]; let fill = head ? NAVY : (total ? 'EAF4FF' : null), color = head ? 'FFFFFF' : '000000', bold = !!head || !!total;
+        if (!head && col.k === 'status') { if (c === 'Ada') { fill = 'C6EFCE'; color = '006100'; bold = true; } else if (c === 'Belum') { fill = 'FFC7CE'; color = '9C0006'; bold = true; } }
+        if (!b.plain) rect(x, y, ws[i], rh, fill);
+        if (!head && c === '\u2713') check(x + ws[i] / 2, y + pad, sz);
+        else lines[i].forEach((ln, k) => text(ax(x + pad, ws[i] - 2 * pad, ln, sz, bold, col.a), y + pad + k * lh, sz, bold, ln, color));
         x += ws[i];
       });
       y += rh;
     };
-    if (y + hh + 24 > FOOT) newPage();
-    drawRow(b.cols.map(c => c.h), hl, hh, true);
-    b.rows.forEach(r => {
-      const L = prep(r, false), rh = Math.max.apply(null, L.map(l => l.length)) * lh + 2 * pad;
-      if (y + rh > FOOT) { newPage(); drawRow(b.cols.map(c => c.h), hl, hh, true); }
-      drawRow(r, L, rh, false);
+    if (heads && y + hh + 24 > FOOT) newPage();
+    if (heads) drawRow(b.cols.map(c => c.h), heads, hh, true, false);
+    b.rows.forEach((r, ri) => {
+      const total = !!b.total && ri === b.rows.length - 1;
+      const L = prep(r, total), rh = Math.max.apply(null, L.map(l => l.length)) * lh + 2 * pad;
+      if (y + rh > FOOT) { newPage(); if (heads) drawRow(b.cols.map(c => c.h), heads, hh, true, false); }
+      drawRow(r, L, rh, false, total);
     });
+    y += 4;
   }
   function drawSign(b) {
-    const n = Math.max(b.left.length, b.right.length), lh = 13, sz = 10;
+    const cols = b.cols, n = Math.max.apply(null, cols.map(c => c.length)), lh = 13, cw = CW / cols.length;
     if (y + n * lh > FOOT) newPage();
-    [[b.left, M + CW * 0.08], [b.right, M + CW * 0.56]].forEach(p => {
-      p[0].forEach((ln, i) => { const s = clean(ln[0]); text(ax(p[1], CW * 0.36, s, sz, ln[1], 'c'), y + i * lh, sz, !!ln[1], s); });
-    });
-    y += n * lh;
+    cols.forEach((col, ci) => col.forEach((ln, i) => {
+      const s = clean(ln[0]); if (!s) return;
+      let sz = 10; const w = wid(s, sz, ln[1]); if (w > cw - 8) sz = Math.max(6, sz * (cw - 8) / w);
+      text(ax(M + ci * cw + 4, cw - 8, s, sz, ln[1], 'c'), y + i * lh, sz, !!ln[1], s);
+    }));
+    y += n * lh + 2;
   }
   newPage();
   blocks.forEach(b => {
-    if (b.t === 'space') y += 8;
+    if (b.t === 'space') y += 8 * (b.n || 1);
     else if (b.t === 'pagebreak') newPage();
+    else if (b.t === 'rule') { if (y + 8 > FOOT) newPage(); hline(M, y + 2, CW, '1A2A8C', 1.6); y += 8; }
+    else if (b.t === 'box') {
+      const h = b.h || 150; if (y + h > FOOT) newPage();
+      rect(M, y, CW, h, 'F7FAFF');
+      const lines = wrapML(b.text, CW - 20, 10, false), lh = 13; let ty = y + (h - lines.length * lh) / 2;
+      lines.forEach(ln => { text(ax(M + 10, CW - 20, ln, 10, false, 'c'), ty, 10, false, ln, '7F7F7F'); ty += lh; });
+      y += h + 4;
+    }
     else if (b.t === 'para' || b.t === 'heading') {
       const sz = b.size || (b.t === 'heading' ? 11 : 10), bold = !!b.bold || b.t === 'heading', color = b.color || (b.t === 'heading' ? '1A2A8C' : '000000');
-      const lines = wrap(b.text, CW, sz, bold), lh = sz * 1.3;
+      const lines = wrapML(b.text, CW, sz, bold), lh = sz * 1.3;
       if (b.t === 'heading' && y + lh * lines.length + 105 > FOOT) newPage();
-      lines.forEach(ln => { if (y + lh > FOOT) newPage(); text(ax(M, CW, ln, sz, bold, b.align), y, sz, bold, ln, color); y += lh; });
+      lines.forEach(ln => {
+        if (y + lh > FOOT) newPage();
+        const x = ax(M, CW, ln, sz, bold, b.align); text(x, y, sz, bold, ln, color);
+        if (b.underline && ln) hline(x, y + sz * 1.05, wid(ln, sz, bold), color, 0.7);
+        y += lh;
+      });
       y += b.t === 'heading' ? 3 : 2;
     } else if (b.t === 'table') drawTable(b);
     else if (b.t === 'sign') drawSign(b);
@@ -884,7 +1023,7 @@ function makePDF(blocks, payloadJson) {
   objs[2] = '<< /Type /Pages /Kids [' + pages.map((_, i) => (base + 2 * i) + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>';
   objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
   objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-  objs[5] = '<< /Title (Laporan SPJ Dana BOSP) /Producer (Aplikasi SPJ BOSP) >>';
+  objs[5] = '<< /Title (' + esc(clean(opt.title || 'Laporan SPJ Dana BOSP')) + ') /Producer (Aplikasi SPJ BOSP) >>';
   const b64 = btoa(unescape(encodeURIComponent(payloadJson))).replace(/(.{76})/g, '$1\n');
   const data = 'SPJBOSP-DATA-BEGIN\n' + b64 + '\nSPJBOSP-DATA-END';
   objs[6] = '<< /Length ' + data.length + ' >>\nstream\n' + data + '\nendstream';
@@ -948,44 +1087,65 @@ async function unzip(buf) {
   };
 }
 
-function makeDOCX(blocks) {
+function makeDOCX(blocks, opt) {
+  opt = opt || {};
+  const portrait = !!opt.portrait, TW = portrait ? 9638 : 15398;
   const X = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const run = (t, o) => '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>' + (o.bold ? '<w:b/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') + '<w:sz w:val="' + Math.round(o.size * 2) + '"/></w:rPr><w:t xml:space="preserve">' + X(t) + '</w:t></w:r>';
-  const par = (t, o) => '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '"/>' + (o.align ? '<w:jc w:val="' + o.align + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : run(t, o)) + '</w:p>';
-  const TW = 15398, bd = (n, v) => '<w:' + n + ' w:val="' + v + '" w:sz="4" w:space="0" w:color="7F93C8"/>';
-  const cell = (w, t, o) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' + par(t, { size: 8, bold: o.bold, color: o.color, align: o.align, after: 0 }) + '</w:tc>';
-  const jc = a => a === 'r' ? 'right' : (a === 'c' ? 'center' : undefined);
+  const JC = a => ({ c: 'center', center: 'center', r: 'right', right: 'right', justify: 'both' }[a]);
+  const run = (t, o) => '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>' + (o.bold ? '<w:b/>' : '') + (o.italic ? '<w:i/>' : '') + (o.color ? '<w:color w:val="' + o.color + '"/>' : '') +
+    '<w:sz w:val="' + Math.round(o.size * 2) + '"/>' + (o.underline ? '<w:u w:val="single"/>' : '') + '</w:rPr><w:t xml:space="preserve">' + X(t) + '</w:t></w:r>';
+  const runs = (t, o) => String(t == null ? '' : t).split('\n').map((l, i) => (i ? '<w:r><w:br/></w:r>' : '') + run(l, o)).join('');
+  const par = (t, o) => '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + (o.rule ? '<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="1A2A8C"/></w:pBdr>' : '') +
+    '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '"/>' + (JC(o.align) ? '<w:jc w:val="' + JC(o.align) + '"/>' : '') + '</w:pPr>' + (t === '' ? '' : runs(t, o)) + '</w:p>';
+  const bd = (n, v) => '<w:' + n + ' w:val="' + v + '" w:sz="4" w:space="0" w:color="7F93C8"/>';
+  const SIDES = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'];
+  const nil = SIDES.map(n => '<w:' + n + ' w:val="nil"/>').join('');
+  const tiny = par('', { size: 2, after: 0 });
+  const cell = (w, t, o) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + '</w:tcPr>' +
+    par(t, { size: o.size || 8, bold: o.bold, color: o.color, align: o.align, after: 0 }) + '</w:tc>';
   function table(b) {
-    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => Math.floor(c.w / tot * TW));
-    let x = '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(n => bd(n, 'single')).join('') +
-      '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+    const tot = b.cols.reduce((a, c) => a + c.w, 0), ws = b.cols.map(c => Math.floor(c.w / tot * TW)), sz = b.size || 8;
+    let x = '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + (b.plain ? nil : SIDES.map(n => bd(n, 'single')).join('')) +
+      '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="' + (b.plain ? 20 : 40) + '" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="' + (b.plain ? 20 : 40) + '" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
       ws.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>';
-    x += '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + b.cols.map((c, i) => cell(ws[i], c.h, { bold: true, color: 'FFFFFF', fill: '1F4FBF', align: jc(c.a) })).join('') + '</w:tr>';
-    b.rows.forEach(r => {
+    if (!b.plain) x += '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + b.cols.map((c, i) => cell(ws[i], c.h, { size: sz, bold: true, color: 'FFFFFF', fill: '1F4FBF', align: c.a })).join('') + '</w:tr>';
+    b.rows.forEach((r, ri) => {
+      const total = !!b.total && ri === b.rows.length - 1;
       x += '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + r.map((v, i) => {
-        const c = b.cols[i]; if (c.k === 'status') return cell(ws[i], v, { bold: true, color: v === 'Ada' ? '006100' : '9C0006', fill: v === 'Ada' ? 'C6EFCE' : 'FFC7CE', align: jc(c.a) });
-        return cell(ws[i], v, { align: jc(c.a) });
+        const c = b.cols[i];
+        if (c.k === 'status' && v === 'Ada') return cell(ws[i], v, { size: sz, bold: true, color: '006100', fill: 'C6EFCE', align: c.a });
+        if (c.k === 'status' && v === 'Belum') return cell(ws[i], v, { size: sz, bold: true, color: '9C0006', fill: 'FFC7CE', align: c.a });
+        return cell(ws[i], v, { size: sz, align: c.a, bold: total, fill: total ? 'EAF4FF' : null });
       }).join('') + '</w:tr>';
     });
-    return x + '</w:tbl>';
+    return x + '</w:tbl>' + tiny;
   }
   function sign(b) {
-    const half = Math.floor(TW / 2), nb = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(n => bd(n, 'nil').replace(/ w:sz="4" w:space="0" w:color="7F93C8"/, '')).join('');
-    const col = lines => '<w:tc><w:tcPr><w:tcW w:w="' + half + '" w:type="dxa"/></w:tcPr>' + lines.map(l => par(l[0], { size: 10, bold: !!l[1], align: 'center', after: 0 })).join('') + '</w:tc>';
-    return '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + nb + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + half + '"/><w:gridCol w:w="' + half + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + col(b.left) + col(b.right) + '</w:tr></w:tbl>';
+    const n = b.cols.length, w = Math.floor(TW / n);
+    const col = lines => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + (lines.length ? lines.map(l => par(l[0], { size: 10, bold: !!l[1], align: 'c', after: 0 })).join('') : par('', { size: 10, after: 0 })) + '</w:tc>';
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + nil + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + b.cols.map(() => '<w:gridCol w:w="' + w + '"/>').join('') +
+      '</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + b.cols.map(col).join('') + '</w:tr></w:tbl>' + tiny;
+  }
+  function box(b) {
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/><w:tblBorders>' + SIDES.map(n => bd(n, 'dashed')).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + TW + '"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + Math.round((b.h || 150) * 20) + '" w:hRule="exact"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + TW + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F7FAFF"/><w:vAlign w:val="center"/></w:tcPr>' +
+      par(b.text, { size: 10, color: '7F7F7F', align: 'c', after: 0 }) + '</w:tc></w:tr></w:tbl>' + tiny;
   }
   let body = '';
   blocks.forEach(b => {
-    if (b.t === 'space') body += par('', { size: 6, after: 0 });
+    if (b.t === 'space') { for (let i = 0; i < (b.n || 1); i++) body += par('', { size: 6, after: 0 }); }
     else if (b.t === 'pagebreak') body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-    else if (b.t === 'para') body += par(b.text, { size: b.size || 10, bold: b.bold, color: b.color, align: jc(b.align === 'center' ? 'c' : b.align === 'right' ? 'r' : '') });
+    else if (b.t === 'rule') body += par('', { size: 2, after: 120, rule: true });
+    else if (b.t === 'para') body += par(b.text, { size: b.size || 10, bold: b.bold, italic: b.italic, underline: b.underline, color: b.color, align: b.align });
     else if (b.t === 'heading') body += par(b.text, { size: 11, bold: true, color: '1A2A8C', before: 120, keep: true });
     else if (b.t === 'table') body += table(b);
     else if (b.t === 'sign') body += sign(b);
+    else if (b.t === 'box') body += box(b);
   });
   body += par('', { size: 4, after: 0 });
-  const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body +
-    '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const pg = portrait ? '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/>'
+    : '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/>';
+  const doc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr>' + pg + '</w:sectPr></w:body></w:document>';
   const enc = new TextEncoder(), H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   return zipStore([
     { name: '[Content_Types].xml', data: enc.encode(H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>') },
@@ -993,6 +1153,37 @@ function makeDOCX(blocks) {
     { name: 'word/document.xml', data: enc.encode(doc) }
   ]);
 }
+
+/* Render blok laporan menjadi HTML (pratinjau dan cetak) */
+function blocksToHTML(blocks) {
+  const al = a => ({ c: 'center', center: 'center', r: 'right', right: 'right', justify: 'justify' }[a] || 'left');
+  const txt = s => esc(s).replace(/\n/g, '<br>');
+  return blocks.map(b => {
+    if (b.t === 'space') return '<div style="height:' + (8 * (b.n || 1)) + 'px"></div>';
+    if (b.t === 'pagebreak') return '<div class="pgbrk"></div>';
+    if (b.t === 'rule') return '<hr class="drule">';
+    if (b.t === 'para' || b.t === 'heading') {
+      const h = b.t === 'heading';
+      return '<p style="font-size:' + (b.size || (h ? 11 : 10)) + 'pt;font-weight:' + ((b.bold || h) ? 700 : 400) + ';' + (b.italic ? 'font-style:italic;' : '') + (b.underline ? 'text-decoration:underline;' : '') +
+        'color:#' + (b.color || (h ? '1A2A8C' : '000000')) + ';text-align:' + al(b.align) + ';margin:' + (h ? '10px 0 3px' : '0 0 3px') + '">' + (b.text === '' ? '&nbsp;' : txt(b.text)) + '</p>';
+    }
+    if (b.t === 'table') {
+      const tot = b.cols.reduce((a, c) => a + c.w, 0);
+      const colg = '<colgroup>' + b.cols.map(c => '<col style="width:' + (c.w / tot * 100).toFixed(2) + '%">').join('') + '</colgroup>';
+      const head = b.plain ? '' : '<thead><tr>' + b.cols.map(c => '<th style="text-align:' + al(c.a) + '">' + esc(c.h) + '</th>').join('') + '</tr></thead>';
+      const body = '<tbody>' + b.rows.map((r, ri) => '<tr' + (b.total && ri === b.rows.length - 1 ? ' class="tot"' : '') + '>' + r.map((v, i) => {
+        const c = b.cols[i]; let st = '';
+        if (c.k === 'status') { if (v === 'Ada') st = 'background:#C6EFCE;color:#006100;font-weight:700;'; else if (v === 'Belum') st = 'background:#FFC7CE;color:#9C0006;font-weight:700;'; }
+        return '<td style="text-align:' + al(c.a) + ';' + st + '">' + esc(v) + '</td>';
+      }).join('') + '</tr>').join('') + '</tbody>';
+      return '<table class="dt' + (b.plain ? ' plain' : '') + '" style="font-size:' + (b.size || 8) + 'pt">' + colg + head + body + '</table>';
+    }
+    if (b.t === 'sign') return '<div class="dsign">' + b.cols.map(col => '<div>' + col.map(l => '<div style="font-weight:' + (l[1] ? 700 : 400) + '">' + (l[0] ? esc(l[0]) : '&nbsp;') + '</div>').join('') + '</div>').join('') + '</div>';
+    if (b.t === 'box') return '<div class="dbox" style="height:' + Math.round((b.h || 150) * 1.333) + 'px">' + txt(b.text) + '</div>';
+    return '';
+  }).join('');
+}
+
 function exportPDF() {
   download('SPJ-BOSP-laporan-' + stamp() + '.pdf', makePDF(reportModel(state.transaksi, false, $('#optDetail').checked), JSON.stringify(backupPayload())));
   notify('Laporan PDF diunduh.');
@@ -1000,6 +1191,487 @@ function exportPDF() {
 function exportDOCX(tpl) {
   download(tpl ? 'SPJ-BOSP-template-impor.docx' : 'SPJ-BOSP-laporan-' + stamp() + '.docx', makeDOCX(reportModel(tpl ? templateTrx() : state.transaksi, !!tpl, !tpl && $('#optDetail').checked)));
   notify(tpl ? 'Template Word diunduh.' : 'Laporan Word diunduh.');
+}
+
+/* =====================================================================
+   DOKUMEN SPJ: membuat isi dokumen dari data transaksi, pengaturan, dan checklist
+   ===================================================================== */
+const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const DOT = '..............................';
+const isoD = iso => validISO(iso) ? new Date(iso + 'T00:00:00') : null;
+const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2);
+const tglPanjang = iso => { const d = isoD(iso); return d ? d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear() : '..............'; };
+const hariTgl = iso => { const d = isoD(iso); return d ? HARI[d.getDay()] + ', ' + tglPanjang(iso) : '..............'; };
+const titleCase = s => String(s).replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const rpKoma = n => 'Rp ' + dotNum(n) + ',-';
+const qty = i => (Number.isInteger(i.jumlah) ? dotNum(i.jumlah) : String(i.jumlah).replace('.', ',')) + (i.satuan ? ' ' + i.satuan : '');
+function terbilang(n) {
+  n = Math.floor(Math.abs(n)); const sat = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  const f = x => {
+    if (x < 12) return sat[x]; if (x < 20) return f(x - 10) + ' belas';
+    if (x < 100) return f(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + f(x % 10) : '');
+    if (x < 200) return 'seratus' + (x > 100 ? ' ' + f(x - 100) : '');
+    if (x < 1000) return f(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + f(x % 100) : '');
+    if (x < 2000) return 'seribu' + (x > 1000 ? ' ' + f(x - 1000) : '');
+    if (x < 1e6) return f(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + f(x % 1000) : '');
+    if (x < 1e9) return f(Math.floor(x / 1e6)) + ' juta' + (x % 1e6 ? ' ' + f(x % 1e6) : '');
+    if (x < 1e12) return f(Math.floor(x / 1e9)) + ' miliar' + (x % 1e9 ? ' ' + f(x % 1e9) : '');
+    return String(x);
+  };
+  return n === 0 ? 'nol' : f(n);
+}
+const terbilangRp = n => titleCase(terbilang(n)) + ' Rupiah';
+function bizDates(a, b) {
+  const d1 = isoD(a), d2 = isoD(b), out = []; if (!d1 || !d2 || d2 < d1) return out;
+  for (let d = new Date(d1), i = 0; d <= d2 && i < 400; d.setDate(d.getDate() + 1), i++) if (d.getDay() !== 0 && d.getDay() !== 6) out.push(isoOf(d));
+  return out;
+}
+const shortDay = iso => { const d = isoD(iso); return HARI[d.getDay()].slice(0, 3) + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
+
+/* ---- konteks: semua nilai turunan dari transaksi + pengaturan + data tambahan ---- */
+function mkCtx(t) {
+  const st = state.settings, sp = t.spj || {}, s = k => String(sp[k] == null ? '' : sp[k]).trim();
+  const tgl = validISO(s('tglDokumen')) ? s('tglDokumen') : (validISO(t.tanggal) ? t.tanggal : todayISO());
+  const dd = isoD(tgl), bln = ROMAWI[dd.getMonth()], thn = dd.getFullYear();
+  const seq = parseInt(String(t.id).replace(/\D/g, ''), 10) || 1;
+  const words = String(st.namaSekolah).trim().split(/\s+/), abbr = words.length > 1 ? words[0] + '.' + words[words.length - 1] : words[0];
+  const kode = { [J_MM]: 'MM', [J_CF]: 'CF', [J_UT]: 'UT', [J_AB]: 'AB' }[t.jenis] || 'BB';
+  const pekerja = s('pekerja').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => ({ nama: a[0], jabatan: a[1] || '', nik: a[2] || '', upah: parseNominal(a[3] || 0) }));
+  if (t.jenis === J_UT && !pekerja.length && t.penyedia) pekerja.push({ nama: t.penyedia, jabatan: 'Tukang', nik: '', upah: 0 });
+  const mulai = validISO(s('tglMulai')) ? s('tglMulai') : tgl, selesai = validISO(s('tglSelesai')) ? s('tglSelesai') : mulai;
+  const hariList = bizDates(mulai, selesai);
+  const hari = Number(s('hariKerja')) || hariList.length || 1;
+  if (t.jenis === J_UT && pekerja.length === 1 && !pekerja[0].upah) pekerja[0].upah = Math.round(t.nominal / hari);
+  let items;
+  if (t.jenis === J_UT && pekerja.length) items = pekerja.map(w => ({ uraian: 'Upah ' + (w.jabatan || 'pekerja') + ' (' + w.nama + ')', jumlah: hari, satuan: 'hari', harga: w.upah, ket: '' }));
+  else if (sp.items && sp.items.length) items = sp.items.map(i => ({ uraian: i.uraian, jumlah: Number(i.jumlah) || 0, satuan: i.satuan || '', harga: Number(i.harga) || 0, ket: i.ket || '' }));
+  else items = [{ uraian: t.uraian, jumlah: 1, satuan: 'paket', harga: t.nominal, ket: '' }];
+  const total = items.reduce((a, i) => a + Math.round(i.jumlah * i.harga), 0) || t.nominal;
+  const tarif = Number(s('tarifPajak')) || 0;
+  const pajakDef = { [J_MM]: 'Pajak Daerah (PB1 / Restoran) atau PPh Pasal 23 / PPN', [J_UT]: 'PPh Pasal 21 (Upah Pekerja / Tukang)', [J_AB]: 'PPN / PPh Pasal 22 (sesuai ketentuan berlaku)' }[t.jenis] || 'Pajak sesuai ketentuan yang berlaku';
+  return {
+    t: t, st: st, sp: sp, s: s, tgl: tgl, bln: bln, thn: thn, seq: seq, abbr: abbr, kode: kode, items: items, total: total, pekerja: pekerja, hari: hari, mulai: mulai, selesai: selesai, hariList: hariList,
+    sekolah: st.namaSekolah, kepsek: st.kepsek, kota: st.kota, penyedia: t.penyedia || '[Nama Penyedia]',
+    bendahara: st.bendahara || '(................................)', nipBend: st.nipBendahara ? 'NIP. ' + st.nipBendahara : '',
+    nomorBukti: s('nomorBukti') || pad(seq, 2) + ' / BOSP-' + kode + ' / ' + bln + ' / ' + thn,
+    nomorFaktur: s('nomorFaktur') || 'INV/' + pad(seq, 3) + '/' + bln + '/' + thn,
+    nomorSP: s('nomorSP') || '027 / ' + pad(seq, 3) + ' / SP-' + abbr + ' / ' + bln + ' / ' + thn,
+    nomorBAST: s('nomorBAST') || '027 / ' + pad(seq + 1, 3) + ' / BAST-' + abbr + ' / ' + bln + ' / ' + thn,
+    nomorSPK: s('nomorSPK') || '027 / ' + pad(seq, 3) + ' / SPK-' + abbr + ' / ' + bln + ' / ' + thn,
+    nomorSurat: s('nomorSurat') || '005 / ' + pad(seq, 3) + ' / ' + abbr + ' / ' + bln + ' / ' + thn,
+    tglKeg: validISO(s('tglKegiatan')) ? s('tglKegiatan') : tgl, tglSP: validISO(s('tglSP')) ? s('tglSP') : tgl, tglSetor: validISO(s('tglSetor')) ? s('tglSetor') : tgl,
+    kegiatan: s('agenda') || t.uraian, pekerjaan: s('pekerjaan') || t.uraian,
+    jenisPajak: s('jenisPajak') || pajakDef, tarif: tarif, pajakNominal: Math.round(total * tarif / 100)
+  };
+}
+
+/* ---- pembantu blok ---- */
+const PA = (text, o) => Object.assign({ t: 'para', text: text, size: 10.5 }, o || {});
+const SPC = n => ({ t: 'space', n: n == null ? 1 : n });
+const RULE = { t: 'rule' };
+const KV = (rows, w) => ({ t: 'table', plain: true, size: 10.5, cols: [{ w: w || 24 }, { w: 2, a: 'c' }, { w: 100 - (w || 24) - 2 }], rows: rows.map(r => [r[0], ':', r[1]]) });
+const TB = (cols, rows, o) => Object.assign({ t: 'table', size: 9.5, cols: cols, rows: rows }, o || {});
+const SIGN = cols => ({ t: 'sign', cols: cols });
+const SC = (head, role, nama, nip, mid) => [[head || '', 0], [role, 0], ['', 0], [mid || '', 0], ['', 0], [nama, 1], [nip || '', 0]];
+const TTL = text => PA(text, { size: 13, bold: true, align: 'center', underline: true });
+const BOX = (text, h) => ({ t: 'box', text: text, h: h || 150 });
+const CAP = text => PA(text, { size: 9, align: 'center', italic: true });
+function kopBlocks(c) {
+  const st = c.st, out = [];
+  if (st.pemda) out.push(PA(String(st.pemda).toUpperCase(), { size: 12, bold: true, align: 'center' }));
+  if (st.dinas) out.push(PA(String(st.dinas).toUpperCase(), { size: 12, bold: true, align: 'center' }));
+  out.push(PA(String(st.namaSekolah).toUpperCase(), { size: 15, bold: true, align: 'center', color: '1A2A8C' }));
+  if (st.alamat) out.push(PA(st.alamat, { size: 9, align: 'center' }));
+  const kon = [st.email ? 'Email: ' + st.email : '', st.telp ? 'Telp: ' + st.telp : ''].filter(Boolean).join(' | ');
+  if (kon) out.push(PA(kon, { size: 9, align: 'center' }));
+  out.push(RULE); return out;
+}
+const kepsekCol = (c, head) => SC(head || '', 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek);
+const bendCol = (c, head) => SC(head || '', 'Bendahara BOS,', c.bendahara, c.nipBend);
+const kotaTgl = (c, iso) => c.kota + ', ' + tglPanjang(iso || c.tgl);
+function pesertaList(c) {
+  return c.s('peserta').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => [a[0], a[1] || '']);
+}
+function rincianTxt(c) {
+  const n = c.items.length, manual = c.sp.items && c.sp.items.length;
+  return (n > 1 || manual) ? ' (' + c.items.map(i => qty(i) + ' ' + i.uraian + ' @ Rp' + dotNum(i.harga)).join(' + ') + ')' : '';
+}
+
+/* ---- pembuat dokumen ---- */
+const D = {};
+D.undangan = c => [].concat(kopBlocks(c), [
+  PA(kotaTgl(c), { align: 'right' }),
+  KV([['Nomor', c.nomorSurat], ['Lampiran', '-'], ['Hal', 'Undangan ' + c.kegiatan], ['Sifat', c.s('sifat') || 'Penting']], 14),
+  SPC(), PA('Kepada Yth.\nBapak/Ibu Guru dan Tenaga Kependidikan\n' + c.sekolah + '\ndi Tempat'), SPC(),
+  PA('Dengan hormat,'),
+  PA('Sehubungan dengan pelaksanaan kegiatan sekolah tahun anggaran ' + c.st.tahun + ', kami mengundang Bapak/Ibu untuk hadir pada kegiatan yang akan dilaksanakan pada:', { align: 'justify' }),
+  KV([['Hari / Tanggal', hariTgl(c.tglKeg)], ['Waktu', c.s('waktu') || '08.00 WIB s.d. selesai'], ['Tempat', c.s('tempatKeg') || 'Ruang Rapat ' + c.sekolah], ['Agenda', c.kegiatan]], 22),
+  SPC(), PA('Mengingat pentingnya acara tersebut, dimohon Bapak/Ibu dapat hadir tepat pada waktunya. Atas perhatian dan kehadirannya, kami ucapkan terima kasih.', { align: 'justify' }),
+  SPC(2), SIGN([[], kepsekCol(c)])]);
+D.hadir = c => {
+  const ps = pesertaList(c), rows = [];
+  const n = Math.max(ps.length, 10);
+  for (let i = 0; i < n; i++) rows.push([String(i + 1), ps[i] ? ps[i][0] : '', ps[i] ? ps[i][1] : '', (i + 1) + '. ' + (i + 1 < 10 ? '.........................' : '.......................')]);
+  return [].concat(kopBlocks(c), [TTL('DAFTAR HADIR RAPAT / KEGIATAN'), SPC(),
+    KV([['Nama Kegiatan', c.kegiatan], ['Hari / Tanggal', hariTgl(c.tglKeg)], ['Waktu', c.s('waktu') || '08.00 WIB s.d. selesai'], ['Tempat', c.s('tempatKeg') || 'Ruang Rapat ' + c.sekolah]], 22), SPC(),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Nama Lengkap', w: 36 }, { h: 'Jabatan / Unit Kerja', w: 28 }, { h: 'Tanda Tangan', w: 30 }], rows, { size: 10 }),
+    SPC(), SIGN([[], SC(kotaTgl(c, c.tglKeg), 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek)])]);
+};
+D.notulen = c => {
+  const kep = c.s('keputusan').split('\n').map(x => x.trim()).filter(Boolean), nt = c.s('notulis').split('|').map(x => x.trim()), pim = c.s('pimpinanRapat') || c.kepsek + ' (Kepala Sekolah)';
+  const acara = ['Pembukaan', 'Sambutan dan Arahan Kepala Sekolah', 'Pembahasan ' + c.kegiatan, 'Tanya Jawab dan Penetapan Prioritas', 'Penutup'];
+  const B = [].concat(kopBlocks(c), [TTL('NOTULEN RAPAT'), SPC(),
+    KV([['Kegiatan', c.kegiatan], ['Hari / Tanggal', hariTgl(c.tglKeg)], ['Waktu', c.s('waktu') || '08.00 WIB s.d. selesai'], ['Tempat', c.s('tempatKeg') || 'Ruang Rapat ' + c.sekolah], ['Pimpinan Rapat', pim]], 22),
+    SPC(), PA('A. Susunan Acara', { bold: true })]);
+  acara.forEach((a, i) => B.push(PA((i + 1) + '. ' + a)));
+  B.push(SPC(), PA('B. Ringkasan Pembahasan', { bold: true }), PA(c.s('ringkasan') || (DOT + DOT + '\n' + DOT + DOT + '\n' + DOT + DOT), { align: 'justify' }), SPC(), PA('C. Keputusan / Kesimpulan Rapat', { bold: true }));
+  if (kep.length) kep.forEach(k => B.push(PA('- ' + k, { align: 'justify' }))); else B.push(PA(DOT + DOT), PA(DOT + DOT));
+  B.push(SPC(2), SIGN([SC('Mengetahui,', 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek), SC(kotaTgl(c, c.tglKeg), 'Notulis,', nt[0] || '(................................)', nt[1] || '')]));
+  return B;
+};
+D.kuitansi = c => {
+  const t = c.t, tail = t.jenis === J_MM ? '' : ' (sesuai SP dan Nota terlampir)';
+  return [TTL('KUITANSI PEMBAYARAN'), SPC(),
+    KV([['No. Bukti', c.nomorBukti], ['Telah Terima Dari', 'Bendahara BOS ' + c.sekolah], ['Uang Sejumlah', '# ' + terbilangRp(c.total) + ' #'],
+      ['Untuk Pembayaran', 'Belanja ' + t.jenis + ' ' + t.uraian + rincianTxt(c) + tail], ['Jumlah', rpKoma(c.total)], ['Tanggal', tglPanjang(c.tgl)]], 24),
+    SPC(2), SIGN([kepsekCol(c, 'Menyetujui,'), bendCol(c, 'Lunas Dibayar,'),
+      SC('Yang Menerima,', 'Penyedia,', c.penyedia, c.s('npwpPenyedia') ? 'NPWP: ' + c.s('npwpPenyedia') : '', perluMeterai(c.total) ? '[Meterai/Stempel]' : '[Stempel]')])];
+};
+D.nota = (c, judul) => {
+  const t = c.t, rows = c.items.map((i, k) => [String(k + 1), i.uraian, qty(i), dotNum(i.harga), dotNum(Math.round(i.jumlah * i.harga))]);
+  rows.push(['', 'TOTAL PEMBAYARAN', '', '', dotNum(c.total)]);
+  return [PA(String(c.penyedia).toUpperCase(), { size: 14, bold: true, align: 'center', color: '1A2A8C' }),
+    PA([c.s('alamatPenyedia'), c.s('telpPenyedia') ? 'Telp/WA: ' + c.s('telpPenyedia') : ''].filter(Boolean).join(' | ') || '[Alamat dan telepon penyedia]', { size: 9, align: 'center' }), RULE,
+    TTL(judul || 'NOTA / FAKTUR PEMBELIAN'), SPC(),
+    KV([['No. Faktur', c.nomorFaktur], ['Tanggal', tglPanjang(c.tgl)], ['Kepada', c.sekolah], ['Alamat', c.st.alamat]], 18), SPC(),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Uraian Barang / Jasa', w: 44 }, { h: 'Banyaknya', w: 16, a: 'c' }, { h: 'Harga Satuan (Rp)', w: 17, a: 'r' }, { h: 'Jumlah (Rp)', w: 17, a: 'r' }], rows, { total: true, size: 10 }),
+    SPC(2), SIGN([[], [['Hormat Kami,', 0], ['', 0], ['[Stempel & Tanda Tangan]', 0], ['', 0], ['', 0], [c.s('pimpinanPenyedia') || 'Pemilik ' + c.penyedia, 1], ['', 0]]])];
+};
+D.notaAsli = c => D.nota(c, 'NOTA / FAKTUR PEMBELIAN ASLI');
+D.foto = (c, judul, cap1, cap2, lab1, lab2) => [].concat(kopBlocks(c), [TTL(judul), SPC(),
+  PA('Kegiatan: ' + c.t.uraian + '\nTanggal: ' + hariTgl(c.tgl) + (c.t.penyedia ? ' | Penyedia: ' + c.t.penyedia : '')), SPC(),
+  BOX('[ TEMPEL FOTO 1 DI SINI ]\n\n' + lab1, 190), CAP('Gambar 1. ' + cap1), SPC(), BOX('[ TEMPEL FOTO 2 DI SINI ]\n\n' + lab2, 190), CAP('Gambar 2. ' + cap2)]);
+D.fotoMamin = c => D.foto(c, 'DOKUMENTASI FOTO KEGIATAN', 'Suasana rapat bersama seluruh guru dan tenaga kependidikan.', 'Konsumsi makan dan minum peserta sesuai nota pembelian.', 'Suasana Pelaksanaan ' + c.kegiatan, 'Penyajian Konsumsi Makan dan Minum');
+D.fotoCetak = c => D.foto(c, 'DOKUMENTASI FOTO PENYERAHAN BARANG', 'Penyerahan hasil cetak/fotocopy dari penyedia kepada sekolah.', 'Jumlah dan kondisi seluruh barang sesuai dengan nota dan BAST.', 'Foto Serah Terima Hasil Cetak & Fotocopy di Sekolah', 'Foto Keseluruhan Barang / Dokumen yang Diterima');
+D.fotoBahan = c => D.foto(c, 'DOKUMENTASI FOTO PENERIMAAN BARANG', 'Alat dan bahan bangunan tiba di sekolah dalam kondisi lengkap.', 'Pengecekan jumlah dan serah terima barang sesuai nota pembelian.', 'Foto Barang Tiba di Sekolah', 'Foto Serah Terima Barang');
+D.fotoProgres = c => [].concat(kopBlocks(c), [TTL('DOKUMENTASI FOTO PROGRES PEKERJAAN'), SPC(),
+  PA('Pekerjaan: ' + c.pekerjaan + '\nPeriode: ' + tglPanjang(c.mulai) + ' s.d. ' + tglPanjang(c.selesai)), SPC(),
+  BOX('[ TEMPEL FOTO SEBELUM (0%) / SAAT PROSES (50%) DI SINI ]', 190), CAP('Gambar 1. Kondisi awal / proses pengerjaan ' + c.pekerjaan + '.'), SPC(),
+  BOX('[ TEMPEL FOTO SESUDAH SELESAI (100%) DI SINI ]', 190), CAP('Gambar 2. Hasil akhir pekerjaan telah selesai 100% dalam keadaan baik dan rapi.')]);
+D.pajak = (c, judul, uraian) => [].concat(kopBlocks(c), [TTL(judul), SPC(),
+  PA(uraian, { align: 'justify' }), SPC(),
+  KV([['Jenis Pajak', c.jenisPajak], ['Dasar Pengenaan Pajak', rpKoma(c.total)],
+    ['Tarif / Nominal Pajak', c.tarif ? c.tarif + '% = ' + rpKoma(c.pajakNominal) : 'Sesuai ketentuan daerah/pusat (contoh: 10% = ' + rpKoma(Math.round(c.total * 0.1)) + ')'],
+    ['Kode Billing / NTPN', c.s('kodeBilling') || '[ Isi Kode Billing / Nomor Transaksi Penerimaan Negara ]'], ['Tanggal Penyetoran', tglPanjang(c.tglSetor)]], 28),
+  SPC(), BOX('[ TEMPELKAN STRUK / CETAKAN BUKTI SETOR PAJAK (BPN / E-BILLING) DI SINI ]', 230),
+  PA('*Catatan: sesuaikan jenis dan tarif pajak dengan peraturan perpajakan daerah/pusat yang berlaku.', { size: 9, italic: true })]);
+D.pajakMamin = c => D.pajak(c, 'LAMPIRAN BUKTI SETOR PAJAK (ID BILLING & BPN)', 'Lembar ini digunakan untuk menempelkan/melampirkan Cetakan Kode Billing dan Bukti Penerimaan Negara (BPN) / Bukti Setor Pajak Daerah (Pajak Restoran / PB1) atas transaksi belanja makan dan minum.');
+D.pph21 = c => D.pajak(c, 'LAMPIRAN BUKTI SETOR PPH PASAL 21', 'Lembar ini digunakan untuk melampirkan Cetakan Kode Billing dan Bukti Penerimaan Negara (BPN) atas PPh Pasal 21 upah pekerja/tukang.');
+D.pajakBahan = c => D.pajak(c, 'LAMPIRAN BUKTI PEMBAYARAN PAJAK', 'Lembar ini digunakan untuk melampirkan bukti pembayaran pajak (PPN/PPh Pasal 22) bila belanja melebihi ambang batas dan di luar yang dipungut otomatis oleh SIPLah.');
+D.sp = (c, judul, pembuka) => [].concat(kopBlocks(c), [TTL(judul), PA('Nomor: ' + c.nomorSP, { align: 'center' }), SPC(),
+  PA('Yang bertanda tangan di bawah ini:'), KV([['Nama', c.kepsek], ['Jabatan', 'Kepala Sekolah ' + c.sekolah], ['Alamat', c.st.alamat]], 18), SPC(),
+  PA(pembuka), KV([['Nama Penyedia', c.penyedia], ['Alamat', c.s('alamatPenyedia') || '[Alamat penyedia]']], 18), SPC(),
+  TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Jenis Barang / Jasa', w: 44 }, { h: 'Volume', w: 16, a: 'c' }, { h: 'Keterangan / Spesifikasi', w: 34 }], c.items.map((i, k) => [String(k + 1), i.uraian, qty(i), i.ket || '-']), { size: 10 }),
+  SPC(), PA('Ketentuan: barang/jasa tersebut diharapkan selesai dan dikirim paling lambat tanggal ' + tglPanjang(c.tgl) + ' di ' + c.sekolah + '.', { align: 'justify' }), SPC(2),
+  SIGN([SC('', 'Penyedia Barang/Jasa,', c.s('pimpinanPenyedia') || c.penyedia, ''), SC(kotaTgl(c, c.tglSP), 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek)])]);
+D.spCetak = c => D.sp(c, 'SURAT PESANAN (SP)', 'Dengan ini memesan barang/jasa kepada:');
+D.spBahan = c => D.sp(c, 'SURAT PESANAN (SP) / INVOICE PO SIPLah', 'Kepada Yth. Pimpinan ' + c.penyedia + '. Dengan ini kami memesan barang berikut (untuk dilampirkan bersama PO/Invoice SIPLah jika bertransaksi via SIPLah):');
+D.bast = c => {
+  const pim = c.s('pimpinanPenyedia') || '[Nama Pemilik / Perwakilan]', pp = c.s('pimpinanPenyedia') || '[Nama Pimpinan Penyedia]';
+  return [].concat(kopBlocks(c), [TTL('BERITA ACARA SERAH TERIMA (BAST)'), PA('Nomor: ' + c.nomorBAST, { align: 'center' }), SPC(),
+    PA('Pada hari ini, ' + hariTgl(c.tgl).replace(', ', ' tanggal ') + ', kami yang bertanda tangan di bawah ini:', { align: 'justify' }),
+    PA('1.', { bold: true }), KV([['Nama', pim], ['Jabatan', 'Pimpinan ' + c.penyedia]], 18), PA('Selanjutnya disebut sebagai PIHAK PERTAMA (Yang Menyerahkan).'), SPC(),
+    PA('2.', { bold: true }), KV([['Nama', c.kepsek], ['Jabatan', 'Kepala Sekolah ' + c.sekolah]], 18), PA('Selanjutnya disebut sebagai PIHAK KEDUA (Yang Menerima).'), SPC(),
+    PA('PIHAK PERTAMA telah menyerahkan kepada PIHAK KEDUA dan PIHAK KEDUA telah menerima dalam keadaan baik, lengkap, dan sesuai pesanan berupa:', { align: 'justify' }),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Uraian Barang / Jasa', w: 52 }, { h: 'Jumlah', w: 18, a: 'c' }, { h: 'Kondisi', w: 24, a: 'c' }], c.items.map((i, k) => [String(k + 1), i.uraian, qty(i), 'Baik / Lengkap']), { size: 10 }),
+    SPC(), PA('Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.', { align: 'justify' }), SPC(2),
+    SIGN([SC('PIHAK PERTAMA', 'Yang Menyerahkan,', pp, c.penyedia), SC('PIHAK KEDUA', 'Yang Menerima,', c.kepsek, 'NIP. ' + c.st.nipKepsek)])]);
+};
+D.sampel = c => [].concat(kopBlocks(c), [TTL('LAMPIRAN CONTOH / SAMPEL HASIL CETAK'), SPC(),
+  PA('Lembar ini digunakan untuk melampirkan 1 lembar contoh/sampel fisik atau foto close-up dari setiap jenis hasil cetak dan fotocopy yang telah dipesan.', { align: 'justify' }), SPC()],
+  [].concat.apply([], c.items.slice(0, 3).map((i, k) => [BOX('[ TEMPEL / LAMPIRKAN SAMPEL ' + (k + 1) + ' DI SINI ]\n\n' + i.uraian, 150), CAP('Sampel ' + (k + 1) + '. ' + i.uraian + ' (' + qty(i) + ').'), SPC()])));
+D.transfer = (c, judul, metodeDef) => [].concat(kopBlocks(c), [TTL(judul), SPC(),
+  PA('Lembar ini digunakan untuk menempelkan tangkapan layar (screenshot) atau struk bukti transfer pembayaran non-tunai kepada penyedia serta dokumen pendukung transaksi SIPLah (jika pengadaan dilakukan melalui SIPLah).', { align: 'justify' }), SPC(),
+  KV([['Metode Pembayaran', c.t.caraBayar || metodeDef], ['Nama Penerima / Toko', c.penyedia], ['Bank / No. Rekening', c.s('bankRek') || '[ Nama Bank ] - [ Nomor Rekening / VA ]'],
+    ['Nominal Transfer', rpKoma(c.total)], ['Tanggal & No. Ref', tglPanjang(c.tgl) + ' | Ref: ' + (c.s('noRef') || '[ Nomor Referensi Transaksi ]')]], 26),
+  SPC(), BOX('[ TEMPELKAN STRUK BUKTI TRANSFER BANK / INVOICE & STATUS SELESAI SIPLah DI SINI ]', 230)]);
+D.transferCetak = c => D.transfer(c, 'LAMPIRAN BUKTI TRANSFER / SIPLah', 'Transfer Bank / Virtual Account SIPLah');
+D.transferBahan = c => D.transfer(c, 'LAMPIRAN BUKTI TRANSFER BANK / STRUK PEMBAYARAN', 'Transfer Bank / Virtual Account SIPLah');
+D.bukuTerima = c => [].concat(kopBlocks(c), [TTL('BUKU PENERIMAAN BARANG'), PA('(Inventaris / Habis Pakai)', { align: 'center', size: 10 }), SPC(),
+  TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Tanggal Terima', w: 14, a: 'c' }, { h: 'Nama Barang', w: 32 }, { h: 'Volume', w: 14, a: 'c' }, { h: 'Asal / Penyedia', w: 20 }, { h: 'Ket. / Kondisi', w: 14, a: 'c' }],
+    c.items.map((i, k) => [String(k + 1), fmtTgl(c.tgl), i.uraian, qty(i), c.t.penyedia || '-', 'Baik / Baru']), { size: 10 }),
+  SPC(2), SIGN([[], bendCol(c, kotaTgl(c))])]);
+/* ---- upah tukang ---- */
+const pekerjaRows = c => c.pekerja.length ? c.pekerja : [{ nama: '', jabatan: '', nik: '', upah: 0 }, { nama: '', jabatan: '', nik: '', upah: 0 }, { nama: '', jabatan: '', nik: '', upah: 0 }];
+D.spk = c => {
+  const pk = pekerjaRows(c);
+  return [].concat(kopBlocks(c), [TTL('SURAT PERINTAH KERJA (SPK) / SURAT TUGAS TUKANG'), PA('Nomor: ' + c.nomorSPK, { align: 'center' }), SPC(),
+    PA('Yang bertanda tangan di bawah ini:'), KV([['Nama', c.kepsek], ['Jabatan', 'Kepala Sekolah ' + c.sekolah], ['Alamat', c.st.alamat]], 18), SPC(),
+    PA('Dengan ini menugaskan / memerintahkan kepada pekerja/tukang di bawah ini:'),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Nama', w: 34 }, { h: 'Jabatan', w: 30 }, { h: 'NIK', w: 30 }], pk.map((w, k) => [String(k + 1), w.nama || DOT.slice(0, 14), w.jabatan, w.nik]), { size: 10 }), SPC(),
+    PA('Untuk melaksanakan pekerjaan: ' + c.pekerjaan + (c.s('lokasiKerja') ? ' di ' + c.s('lokasiKerja') : '') + ' selama ' + c.hari + ' (' + terbilang(c.hari) + ') hari kerja, terhitung mulai tanggal ' + tglPanjang(c.mulai) + ' sampai dengan ' + tglPanjang(c.selesai) + '.', { align: 'justify' }),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Jabatan', w: 34 }, { h: 'Upah per Hari', w: 24, a: 'r' }, { h: 'Lama Kerja / Total', w: 36, a: 'r' }],
+      pk.map((w, k) => [String(k + 1), w.jabatan || w.nama || '-', w.upah ? 'Rp ' + dotNum(w.upah) : '-', c.hari + ' hari = Rp ' + dotNum(w.upah * c.hari)]), { size: 10 }),
+    SPC(2), SIGN([[], kepsekCol(c, kotaTgl(c))])]);
+};
+D.hadirTukang = c => {
+  const pk = pekerjaRows(c), days = c.hariList.length && c.hariList.length <= 10 ? c.hariList : [];
+  const cols = [{ h: 'No.', w: 5, a: 'c' }, { h: 'Nama Pekerja', w: 24 }, { h: 'Jabatan', w: 16 }].concat(days.map(d => ({ h: shortDay(d), w: 6, a: 'c' })), [{ h: 'Jml Hari', w: 8, a: 'c' }]);
+  const rows = pk.map((w, k) => [String(k + 1), w.nama, w.jabatan].concat(days.map(() => w.nama ? '\u2713' : ''), [w.nama ? String(c.hari) : '']));
+  return [].concat(kopBlocks(c), [TTL('DAFTAR HADIR PEKERJA / TUKANG'), SPC(),
+    KV([['Pekerjaan', c.pekerjaan], ['Periode', tglPanjang(c.mulai) + ' s.d. ' + tglPanjang(c.selesai)]], 16), SPC(), TB(cols, rows, { size: 9 }),
+    days.length ? SPC(1) : PA('Catatan: periode lebih dari 10 hari kerja, rincian kehadiran harian dicatat pada lembar absen terlampir.', { size: 9, italic: true }),
+    SPC(2), SIGN([[], SC(kotaTgl(c, c.selesai), 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek)])]);
+};
+D.upah = c => {
+  const pk = pekerjaRows(c), rows = pk.map((w, k) => [String(k + 1), w.nama, w.jabatan, String(c.hari), w.upah ? dotNum(w.upah) : '', w.upah ? dotNum(w.upah * c.hari) : '', (k + 1) + '. ..........']);
+  rows.push(['', 'TOTAL UPAH DIBAYARKAN', '', '', '', dotNum(c.total), '']);
+  return [].concat(kopBlocks(c), [TTL('DAFTAR PENERIMAAN UPAH PEKERJA / TUKANG'), SPC(),
+    KV([['Kegiatan', c.pekerjaan], ['Periode', tglPanjang(c.mulai) + ' s.d. ' + tglPanjang(c.selesai) + ' (' + c.hari + ' hari kerja)']], 16), SPC(),
+    TB([{ h: 'No.', w: 5, a: 'c' }, { h: 'Nama', w: 20 }, { h: 'Jabatan', w: 16 }, { h: 'Jml Hari', w: 8, a: 'c' }, { h: 'Upah/Hari (Rp)', w: 14, a: 'r' }, { h: 'Jumlah Diterima (Rp)', w: 17, a: 'r' }, { h: 'Tanda Tangan', w: 20 }], rows, { total: true, size: 9.5 }),
+    SPC(2), SIGN([kepsekCol(c, 'Mengetahui,'), bendCol(c, 'Lunas Dibayar, ' + tglPanjang(c.tgl))])]);
+};
+D.ktp = c => [].concat(kopBlocks(c), [TTL('LAMPIRAN FOTOKOPI KTP TUKANG / PEKERJA'), SPC()],
+  [].concat.apply([], pekerjaRows(c).slice(0, 4).map((w, k) => [BOX('[ TEMPEL FOTOKOPI KTP ' + (k + 1) + (w.nama ? ' - ' + w.nama.toUpperCase() + (w.jabatan ? ' (' + w.jabatan.toUpperCase() + ')' : '') : '') + ' ]', 130), SPC()])));
+/* ---- umum ---- */
+D.rab = c => {
+  const kodeRek = c.s('kodeRekening') || '-', hasPagu = c.s('pagu') !== '', pagu = Number(c.s('pagu')) || 0, sel = pagu - c.total;
+  const rows = c.items.map((i, k) => [String(k + 1), kodeRek, i.uraian, qty(i), dotNum(i.harga), hasPagu ? '-' : '', dotNum(Math.round(i.jumlah * i.harga))]);
+  rows.push(['', '', 'TOTAL' + (hasPagu ? ' (SELISIH Rp ' + dotNum(sel) + ')' : ''), '', '', hasPagu ? dotNum(pagu) : '-', dotNum(c.total)]);
+  const pernyataan = !hasPagu ? '[ Isi Pagu RKAS pada menu Dokumen SPJ untuk menampilkan pernyataan kesesuaian ]'
+    : sel >= 0 ? 'Pernyataan Kesesuaian: Seluruh rincian belanja di atas telah diperiksa dan dinyatakan SESUAI dengan Rencana Kegiatan dan Anggaran Sekolah (RKAS) Tahun Anggaran ' + c.st.tahun + ' yang telah disahkan.'
+      : 'Perhatian: realisasi belanja melebihi pagu RKAS sebesar Rp ' + dotNum(-sel) + '. Mohon dilakukan penyesuaian sebelum dokumen disahkan.';
+  return [].concat(kopBlocks(c), [TTL('RENCANA ANGGARAN BIAYA (RAB) & KESESUAIAN RKAS'), SPC(),
+    KV([['Nama Sekolah / Unit', c.sekolah], ['Sumber Dana', c.s('sumberDana') || 'Bantuan Operasional Satuan Pendidikan (BOSP) Reguler'], ['Tahun Anggaran', String(c.st.tahun)], ['Kode Kegiatan RKAS', c.s('kodeKegiatan') || '[ Isi kode kegiatan RKAS ]']], 24), SPC(),
+    TB([{ h: 'No.', w: 5, a: 'c' }, { h: 'Kode Rekening', w: 16 }, { h: 'Uraian Barang / Kegiatan', w: 27 }, { h: 'Vol', w: 11, a: 'c' }, { h: 'Harga Satuan (Rp)', w: 14, a: 'r' }, { h: 'Pagu RKAS (Rp)', w: 13, a: 'r' }, { h: 'Realisasi (Rp)', w: 14, a: 'r' }], rows, { total: true, size: 9 }),
+    SPC(), PA(pernyataan, { align: 'justify' }), SPC(2), SIGN([kepsekCol(c, 'Mengetahui,'), bendCol(c, kotaTgl(c))])]);
+};
+D.bku = c => {
+  const all = state.transaksi.slice().sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || '') || String(a.id).localeCompare(String(b.id)));
+  let saldo = Number(c.st.saldoAwal) || 0; const fm = n => (n < 0 ? '-' : '') + dotNum(Math.abs(n)), rows = [];
+  if (saldo > 0) rows.push(['', 'Saldo awal', 'Penerimaan / saldo awal dana BOSP', dotNum(saldo), '-', fm(saldo)]);
+  all.forEach(t => { const x = mkCtx(t); saldo -= x.total; rows.push([fmtTgl(t.tanggal), t.id, 'Bayar ' + t.uraian, '-', dotNum(x.total), fm(saldo)]); });
+  const pr = []; let sp = 0;
+  all.forEach(t => { const x = mkCtx(t); if (x.pajakNominal > 0) {
+    sp += x.pajakNominal; pr.push([fmtTgl(t.tanggal), 'PJK-' + t.id, 'Pungut pajak ' + t.uraian, dotNum(x.pajakNominal), '-', fm(sp)]);
+    sp -= x.pajakNominal; pr.push([fmtTgl(x.tglSetor), x.s('kodeBilling') || 'NTPN-....', 'Setor pajak ' + t.uraian, '-', dotNum(x.pajakNominal), fm(sp)]); } });
+  if (!pr.length) pr.push(['', '', 'Belum ada transaksi pajak (isi tarif pajak pada menu Dokumen SPJ)', '', '', '']);
+  return [].concat(kopBlocks(c), [TTL('BUKU KAS UMUM (BKU) & BUKU PEMBANTU PAJAK'), SPC(), PA('A. Buku Kas Umum (BKU) - Tahun Anggaran ' + c.st.tahun, { bold: true }),
+    TB([{ h: 'Tanggal', w: 12, a: 'c' }, { h: 'No. Bukti', w: 12 }, { h: 'Uraian Transaksi', w: 34 }, { h: 'Penerimaan (Rp)', w: 14, a: 'r' }, { h: 'Pengeluaran (Rp)', w: 14, a: 'r' }, { h: 'Saldo (Rp)', w: 14, a: 'r' }], rows.length ? rows : [['', '', '-', '', '', '']], { size: 9 }),
+    SPC(), PA('B. Buku Pembantu Pajak', { bold: true }),
+    TB([{ h: 'Tanggal', w: 12, a: 'c' }, { h: 'No. Bukti / NTPN', w: 16 }, { h: 'Uraian Pajak', w: 30 }, { h: 'Pungutan / Debet (Rp)', w: 14, a: 'r' }, { h: 'Setoran / Kredit (Rp)', w: 14, a: 'r' }, { h: 'Saldo (Rp)', w: 14, a: 'r' }], pr, { size: 9 }),
+    PA('*Catatan: cetak BKU dan Buku Pembantu Pajak resmi dari aplikasi ARKAS (atau pembukuan resmi instansi) setiap akhir bulan/triwulan dan tandatangani Kepala Sekolah serta Bendahara.', { size: 9, italic: true }),
+    SPC(2), SIGN([kepsekCol(c, 'Mengetahui,'), bendCol(c, kotaTgl(c))])]);
+};
+D.captt = c => {
+  const t = c.t, docs = docsFor(t);
+  const chk = pats => { const m = docs.filter(d => pats.some(p => norm(d.nama).indexOf(p) >= 0)); return m.length ? (m.every(d => t.dok[d.id]) ? '[x] Lengkap' : '[  ] Lengkap') : '-'; };
+  const rows = [['Kuitansi Pembayaran', 'Kepala Sekolah, Bendahara, Penyedia', 'Stempel Sekolah & Toko/Penyedia', chk(['kuitansipembayaran', 'kuitansiupah'])],
+    ['Nota / Faktur Pembelian', 'Pemilik / Kasir Penyedia', 'Stempel Toko / Penyedia', chk(['notafaktur'])],
+    ['Surat Pesanan (SP) / SPK', 'Kepala Sekolah & Penyedia', 'Stempel Sekolah & Penyedia', chk(['suratpesanan', 'buktipesanan', 'spk'])],
+    ['BAST (Berita Acara Serah Terima)', 'Pihak Pertama & Pihak Kedua', 'Stempel Sekolah & Penyedia', chk(['beritaacara'])],
+    ['Undangan, Daftar Hadir, Notulen', 'Kepala Sekolah, Peserta, Notulis', 'Stempel Sekolah (Undangan/Notulen)', chk(['undangan', 'daftarhadir', 'notulen'])],
+    ['RAB / Kesesuaian RKAS', 'Kepala Sekolah & Bendahara', 'Stempel Sekolah', chk(['rab'])],
+    ['BKU & Buku Pembantu Pajak', 'Kepala Sekolah & Bendahara', 'Stempel Sekolah', chk(['bku'])]].map((r, i) => [String(i + 1)].concat(r));
+  return [].concat(kopBlocks(c), [TTL('LEMBAR VERIFIKASI CAP DAN TANDA TANGAN LENGKAP'), SPC(),
+    PA('Lembar ini berfungsi sebagai daftar periksa (checklist) dan panduan standar kelengkapan cap/stempel serta tanda tangan basah pada seluruh dokumen pertanggungjawaban (SPJ) sebelum diarsipkan atau diaudit. Kolom Status Cek diisi otomatis dari checklist transaksi ' + t.id + '.', { align: 'justify' }), SPC(),
+    TB([{ h: 'No.', w: 5, a: 'c' }, { h: 'Jenis Dokumen', w: 26 }, { h: 'Tanda Tangan Wajib', w: 26 }, { h: 'Cap / Stempel Wajib', w: 26 }, { h: 'Status Cek', w: 17, a: 'c' }], rows, { size: 9 }), SPC(),
+    PA('Standar Pengesahan (Tanda Tangan & Cap):', { bold: true }),
+    PA('- Tanda tangan wajib menggunakan tinta pulpen warna biru/hitam (bukan hasil cetak/scan).'),
+    PA('- Cap/stempel sekolah dibubuhkan mengenai sebagian tanda tangan Kepala Sekolah di sebelah kiri nama.'),
+    PA('- Dokumen dari pihak ketiga (nota, kuitansi, BAST) wajib dibubuhi stempel resmi toko/penyedia.'),
+    PA('- Kuitansi bernilai di atas batas ketentuan (Rp ' + dotNum(c.st.batasMeterai) + ') wajib dibubuhi meterai sesuai aturan yang berlaku.'), SPC(),
+    PA('Contoh Format Pengesahan Lengkap:', { bold: true }),
+    SIGN([SC('Menyetujui,', 'Kepala Sekolah,', c.kepsek, 'NIP. ' + c.st.nipKepsek, '[Cap Sekolah]'), SC('Lunas Dibayar,', 'Bendahara BOS,', c.bendahara, c.nipBend),
+      SC('Yang Menerima,', 'Penyedia / Rekanan,', c.penyedia, 'NPWP / NIK: ' + (c.s('npwpPenyedia') || '...............'), '[Cap Toko & Meterai]')])]);
+};
+
+/* ---- daftar dokumen per jenis belanja, terhubung ke nama dokumen di Master ---- */
+const TPL = {
+  undangan: { nama: 'Undangan Rapat/Kegiatan', judul: 'Undangan Rapat / Kegiatan', fn: D.undangan },
+  hadir: { nama: 'Daftar Hadir', judul: 'Daftar Hadir', fn: D.hadir },
+  notulen: { nama: 'Notulen Rapat', judul: 'Notulen Rapat', fn: D.notulen },
+  kuitansi: { nama: 'Kuitansi Pembayaran', judul: 'Kuitansi Pembayaran', fn: D.kuitansi },
+  nota: { nama: 'Nota/Faktur Pembelian', judul: 'Nota / Faktur Pembelian', fn: c => D.nota(c) },
+  notaAsli: { nama: 'Nota/Faktur Pembelian Asli', judul: 'Nota / Faktur Pembelian Asli', fn: D.notaAsli },
+  fotoMamin: { nama: 'Dokumentasi Foto', judul: 'Dokumentasi Foto Kegiatan', fn: D.fotoMamin },
+  fotoCetak: { nama: 'Dokumentasi Foto', judul: 'Dokumentasi Foto Penyerahan Barang', fn: D.fotoCetak },
+  fotoBahan: { nama: 'Dokumentasi Foto', judul: 'Dokumentasi Foto Penerimaan Barang', fn: D.fotoBahan },
+  pajakMamin: { nama: 'Bukti Setor Pajak', judul: 'Bukti Setor Pajak', fn: D.pajakMamin },
+  spCetak: { nama: 'Bukti Pesanan / Surat Pesanan (SP)', judul: 'Bukti Pesanan / Surat Pesanan (SP)', fn: D.spCetak },
+  bast: { nama: 'Berita Acara Serah Terima (BAST)', judul: 'Berita Acara Serah Terima (BAST)', fn: D.bast },
+  sampel: { nama: 'Contoh/Sampel Hasil Cetak', judul: 'Contoh / Sampel Hasil Cetak', fn: D.sampel },
+  transferCetak: { nama: 'Bukti Transfer / SIPLah', judul: 'Bukti Transfer / SIPLah', fn: D.transferCetak },
+  spk: { nama: 'Surat Tugas / SPK Tukang', judul: 'Surat Tugas / SPK Tukang', fn: D.spk },
+  hadirTukang: { nama: 'Daftar Hadir Pekerja', judul: 'Daftar Hadir Pekerja', fn: D.hadirTukang },
+  upah: { nama: 'Daftar Penerimaan Upah / Kuitansi Upah', judul: 'Daftar Penerimaan Upah / Kuitansi Upah', fn: D.upah },
+  ktp: { nama: 'Fotokopi KTP Tukang', judul: 'Fotokopi KTP Tukang', fn: D.ktp },
+  fotoProgres: { nama: 'Dokumentasi Foto Progres', judul: 'Dokumentasi Foto Progres', fn: D.fotoProgres },
+  pph21: { nama: 'Bukti Setor PPh Pasal 21', judul: 'Bukti Setor PPh Pasal 21', fn: D.pph21 },
+  spBahan: { nama: 'Surat Pesanan (SP) / Invoice PO SIPLah', judul: 'Surat Pesanan (SP) / Invoice PO SIPLah', fn: D.spBahan },
+  bukuTerima: { nama: 'Buku Penerimaan Barang', judul: 'Buku Penerimaan Barang', fn: D.bukuTerima },
+  transferBahan: { nama: 'Bukti Transfer Bank / Struk Pembayaran', judul: 'Bukti Transfer Bank / Struk Pembayaran', fn: D.transferBahan },
+  pajakBahan: { nama: 'Bukti Pembayaran Pajak', judul: 'Bukti Pembayaran Pajak', fn: D.pajakBahan },
+  rab: { nama: 'RAB / Kesesuaian dengan RKAS', judul: 'RAB / Kesesuaian dengan RKAS', fn: D.rab },
+  bku: { nama: 'BKU dan Buku Pembantu Pajak', judul: 'BKU dan Buku Pembantu Pajak', fn: D.bku },
+  captt: { nama: 'Cap dan Tanda Tangan Lengkap', judul: 'Cap dan Tanda Tangan Lengkap', fn: D.captt }
+};
+const REG = {
+  [J_MM]: ['undangan', 'hadir', 'notulen', 'kuitansi', 'nota', 'fotoMamin', 'pajakMamin'],
+  [J_CF]: ['kuitansi', 'nota', 'spCetak', 'bast', 'sampel', 'fotoCetak', 'transferCetak'],
+  [J_UT]: ['spk', 'hadirTukang', 'upah', 'ktp', 'fotoProgres', 'pph21'],
+  [J_AB]: ['kuitansi', 'notaAsli', 'spBahan', 'bast', 'bukuTerima', 'fotoBahan', 'transferBahan', 'pajakBahan']
+};
+const REG_GEN = ['kuitansi', 'nota', 'spCetak', 'bast', 'fotoCetak', 'transferCetak'], REG_UMUM = ['rab', 'bku', 'captt'];
+function docList(t) {
+  return (REG[t.jenis] || REG_GEN).concat(REG_UMUM).map(k => Object.assign({ key: k, umum: REG_UMUM.indexOf(k) >= 0 }, TPL[k]));
+}
+function masterDocOf(t, tpl) {
+  const docs = docsFor(t), n = norm(tpl.nama);
+  return docs.find(d => norm(d.nama) === n) || docs.find(d => norm(d.nama).indexOf(n) === 0) || null;
+}
+function coverBlocks(c, list) {
+  const t = c.t, s = stat(t);
+  return [].concat(kopBlocks(c), [TTL('KUMPULAN DOKUMEN PERTANGGUNGJAWABAN (SPJ)'), PA('BELANJA ' + String(t.jenis).toUpperCase(), { size: 12, bold: true, align: 'center' }), SPC(),
+    KV([['ID Transaksi', t.id], ['Tanggal', hariTgl(t.tanggal)], ['Uraian', t.uraian], ['Penyedia', t.penyedia || '-'], ['Nominal', rpKoma(t.nominal)], ['Tahun Anggaran', String(c.st.tahun)],
+      ['Kelengkapan', s.ada + ' dari ' + s.total + ' dokumen (' + s.pct + '%)']], 22), SPC(),
+    TB([{ h: 'No.', w: 6, a: 'c' }, { h: 'Nama Dokumen SPJ', w: 70 }, { h: 'Status Checklist', w: 24, a: 'c', k: 'status' }],
+      list.map((d, i) => { const m = masterDocOf(t, d); return [String(i + 1), d.judul, m ? (t.dok[m.id] ? 'Ada' : 'Belum') : '-']; }), { size: 10 }), SPC(),
+    PA('Catatan: isi dokumen dibuat otomatis dari data transaksi dan dapat disesuaikan. Dokumen lampiran (foto, KTP, bukti transfer/pajak) ditempel/dilampirkan secara manual.', { size: 9, italic: true })]);
+}
+function buildDocs(t, keys, opt) {
+  const c = mkCtx(t), list = docList(t).filter(d => keys.indexOf(d.key) >= 0), B = [];
+  if (opt.cover && list.length) B.push.apply(B, coverBlocks(c, list));
+  list.forEach((d, i) => {
+    if (B.length) B.push({ t: 'pagebreak' });
+    if (opt.label) B.push(PA('DOKUMEN ' + (i + 1) + ' DARI ' + list.length + ': ' + d.judul.toUpperCase(), { size: 9, bold: true, color: '7F7F7F' }));
+    B.push.apply(B, d.fn(c));
+  });
+  return B;
+}
+/* =====================================================================
+   MENU DOKUMEN SPJ (antarmuka)
+   ===================================================================== */
+let dkId = null, dkSel = {}, dkView = null, dkItems = [], dkTimer = null;
+const dkTrx = () => state.transaksi.find(t => t.id === dkId) || null;
+function dkFieldShown(f, t) { return !f.j || f.j.indexOf(t.jenis) >= 0 || (f.j.indexOf('*') >= 0 && KNOWN_JENIS.indexOf(t.jenis) < 0); }
+function dkCommit() {
+  const t = dkTrx(); if (!t) return;
+  clearTimeout(dkTimer); dkTimer = null; save();
+}
+function dkLater() { clearTimeout(dkTimer); dkTimer = setTimeout(dkCommit, 400); }
+function dkSelect(id) {
+  dkId = id; dkSel = {}; dkView = null;
+  const t = dkTrx(); dkItems = t && t.spj && t.spj.items ? t.spj.items.map(i => Object.assign({}, i)) : [];
+}
+function renderDok() {
+  const sel = $('#dkTrx');
+  if (!state.transaksi.length) { dkId = null; sel.innerHTML = ''; $('#dkEmpty').classList.remove('d-none'); $('#dkMain').classList.add('d-none'); $('#dkSum').innerHTML = ''; return; }
+  $('#dkEmpty').classList.add('d-none'); $('#dkMain').classList.remove('d-none');
+  if (!dkTrx()) dkSelect(state.transaksi[0].id);
+  sel.innerHTML = state.transaksi.map(t => '<option value="' + esc(t.id) + '"' + (t.id === dkId ? ' selected' : '') + '>' + esc(t.id + ' | ' + fmtTgl(t.tanggal) + ' | ' + t.jenis + ' | ' + t.uraian) + '</option>').join('');
+  const t = dkTrx(), s = stat(t);
+  $('#dkSum').innerHTML = '<b>' + esc(t.jenis) + '</b> - ' + fmtRp(t.nominal) + ' - Penyedia: ' + esc(t.penyedia || '-') + '<br>Checklist: <b>' + s.ada + '/' + s.total + '</b> (' + s.pct + '%) ' +
+    (s.lengkap ? '<span class="badge text-bg-success">Lengkap</span>' : '<span class="badge text-bg-warning">Belum Lengkap</span>');
+  dkRenderForm(t); dkRenderItems(); dkRenderList(); dkRenderPreview();
+}
+function dkRenderForm(t) {
+  const sp = t.spj || {}, groups = []; const map = {};
+  SPJ_FIELDS.forEach(f => { if (!dkFieldShown(f, t)) return; if (!map[f.g]) { map[f.g] = []; groups.push(f.g); } map[f.g].push(f); });
+  $('#dkForm').innerHTML = groups.map((g, gi) => '<details class="mb-2"' + (gi === 0 ? ' open' : '') + '><summary class="fw-semibold" style="cursor:pointer;color:var(--navy)">' + esc(g) + '</summary><div class="row g-2 mt-1">' +
+    map[g].map(f => {
+      const v = sp[f.k] == null ? '' : sp[f.k], id = 'dkf_' + f.k;
+      const inp = f.ty === 'area' ? '<textarea class="form-control form-control-sm" rows="3" id="' + id + '" data-k="' + f.k + '">' + esc(v) + '</textarea>'
+        : '<input class="form-control form-control-sm" id="' + id + '" data-k="' + f.k + '" type="' + (f.ty === 'date' ? 'date' : f.ty === 'number' ? 'number' : 'text') + '"' + (f.ty === 'number' ? ' min="0" step="any"' : '') + ' value="' + esc(v) + '">';
+      return '<div class="' + (f.ty === 'area' ? 'col-12' : 'col-md-6') + '"><label class="form-label small mb-0" for="' + id + '">' + esc(f.l) + '</label>' + inp + (f.h ? '<div class="form-text mt-0">' + esc(f.h) + '</div>' : '') + '</div>';
+    }).join('') + '</div></details>').join('');
+  $('#dkItemsCard').classList.toggle('d-none', t.jenis === J_UT);
+}
+function dkItemsTotal() { return dkItems.reduce((a, i) => a + Math.round((Number(i.jumlah) || 0) * (Number(i.harga) || 0)), 0); }
+function dkRenderItems() {
+  const t = dkTrx(); if (!t) return;
+  $('#dkItemsBody').innerHTML = dkItems.length ? dkItems.map((i, k) => '<tr data-k="' + k + '"><td><input class="form-control form-control-sm" data-f="uraian" value="' + esc(i.uraian) + '"></td>' +
+    '<td style="width:72px"><input type="number" min="0" step="any" class="form-control form-control-sm" data-f="jumlah" value="' + esc(i.jumlah) + '"></td>' +
+    '<td style="width:78px"><input class="form-control form-control-sm" data-f="satuan" value="' + esc(i.satuan) + '"></td>' +
+    '<td style="width:100px"><input type="number" min="0" class="form-control form-control-sm" data-f="harga" value="' + esc(i.harga) + '"></td>' +
+    '<td style="width:36px"><button type="button" class="btn btn-sm btn-outline-danger" data-del="' + k + '" title="Hapus baris"><i class="bi bi-x"></i></button></td></tr>').join('')
+    : '<tr><td colspan="5" class="text-muted small">Belum ada rincian. Dokumen memakai satu baris sesuai uraian dan nominal transaksi.</td></tr>';
+  dkItemsInfo();
+}
+function dkItemsInfo() {
+  const t = dkTrx(); if (!t) return;
+  const tot = dkItemsTotal();
+  $('#dkItemsInfo').innerHTML = dkItems.length ? 'Total rincian: <b>' + fmtRp(tot) + '</b> - nominal transaksi: <b>' + fmtRp(t.nominal) + '</b>' + (tot === t.nominal ? ' <span class="text-success">(sama)</span>' : ' <span class="text-danger">(berbeda)</span>') : '';
+}
+function dkItemsCommit() {
+  const t = dkTrx(); if (!t) return; t.spj = t.spj || {};
+  const clean = dkItems.filter(i => String(i.uraian).trim() || Number(i.harga)).map(i => ({ uraian: String(i.uraian).trim(), jumlah: Number(i.jumlah) || 0, satuan: String(i.satuan).trim(), harga: Math.max(0, Math.round(Number(i.harga) || 0)), ket: i.ket || '' }));
+  if (clean.length) t.spj.items = clean; else delete t.spj.items;
+  dkLater();
+}
+function dkRenderList() {
+  const t = dkTrx(); if (!t) return;
+  const list = docList(t); if (!list.some(d => d.key === dkView)) dkView = list.length ? list[0].key : null;
+  list.forEach(d => { if (dkSel[d.key] === undefined) dkSel[d.key] = true; });
+  $('#dkList').innerHTML = list.map((d, i) => {
+    const m = masterDocOf(t, d), ada = m ? !!t.dok[m.id] : null;
+    return '<tr' + (d.key === dkView ? ' class="table-primary"' : '') + '><td style="width:30px"><input type="checkbox" class="form-check-input" data-sel="' + d.key + '"' + (dkSel[d.key] ? ' checked' : '') + '></td>' +
+      '<td>' + (i + 1) + '. <a href="#" data-view="' + d.key + '" class="text-decoration-none fw-semibold">' + esc(d.judul) + '</a>' + (d.umum ? ' <span class="badge text-bg-secondary">Umum</span>' : '') + '</td>' +
+      '<td class="text-end text-nowrap">' + (m ? '<button type="button" class="btn btn-sm ' + (ada ? 'btn-success' : 'btn-outline-secondary') + '" data-tog="' + d.key + '" title="Ubah status checklist">' + (ada ? '<i class="bi bi-check-circle-fill"></i> Ada' : '<i class="bi bi-circle"></i> Belum') + '</button>' : '<span class="small text-muted">tidak ada di checklist</span>') + '</td></tr>';
+  }).join('');
+}
+function dkRenderPreview() {
+  const t = dkTrx(); if (!t || !dkView) { $('#dkPreview').innerHTML = ''; return; }
+  try { $('#dkPreview').innerHTML = blocksToHTML(buildDocs(t, [dkView], { cover: false, label: false })); }
+  catch (e) { $('#dkPreview').innerHTML = '<div class="text-danger">Gagal membuat pratinjau: ' + esc(e.message) + '</div>'; }
+}
+function dkBlocks() {
+  const t = dkTrx(); if (!t) return null;
+  const keys = docList(t).filter(d => dkSel[d.key]).map(d => d.key);
+  if (!keys.length) { notify('Centang minimal satu dokumen.', 'danger'); return null; }
+  return { t: t, keys: keys, blocks: buildDocs(t, keys, { cover: $('#dkCover').checked, label: $('#dkLabel').checked }) };
+}
+const dkFile = (t, ext) => 'SPJ-' + String(t.id).replace(/[^A-Za-z0-9_-]/g, '') + '-' + String(t.jenis).replace(/[^A-Za-z0-9]+/g, '-') + '.' + ext;
+function dkCetak() { const r = dkBlocks(); if (!r) return; $('#printArea').innerHTML = '<div class="dv">' + blocksToHTML(r.blocks) + '</div>'; printNow(); }
+function dkWord() { const r = dkBlocks(); if (!r) return; download(dkFile(r.t, 'docx'), makeDOCX(r.blocks, { portrait: true })); notify('Dokumen Word diunduh (' + r.keys.length + ' dokumen).'); }
+function dkPdf() { const r = dkBlocks(); if (!r) return; download(dkFile(r.t, 'pdf'), makePDF(r.blocks, JSON.stringify(backupPayload()), { portrait: true, title: 'Dokumen SPJ ' + r.t.id + ' - ' + r.t.jenis })); notify('Dokumen PDF diunduh (' + r.keys.length + ' dokumen).'); }
+function dkCentang() {
+  const t = dkTrx(); if (!t) return; let n = 0;
+  docList(t).forEach(d => { if (!dkSel[d.key]) return; const m = masterDocOf(t, d); if (m && !t.dok[m.id]) { t.dok[m.id] = true; n++; } });
+  save(); renderAll(); notify(n + ' dokumen ditandai "Ada" pada checklist.');
+}
+function initDok() {
+  $('#dkTrx').addEventListener('change', () => { dkCommit(); dkSelect($('#dkTrx').value); renderDok(); });
+  $('#dkForm').addEventListener('input', ev => {
+    const el = ev.target.closest('[data-k]'); const t = dkTrx(); if (!el || !t) return;
+    t.spj = t.spj || {}; const v = el.value.trim(); if (v === '') delete t.spj[el.dataset.k]; else t.spj[el.dataset.k] = el.value;
+    dkLater(); dkRenderPreview();
+  });
+  $('#dkItemsBody').addEventListener('input', ev => {
+    const el = ev.target.closest('[data-f]'); if (!el) return; const k = Number(el.closest('tr').dataset.k);
+    dkItems[k][el.dataset.f] = el.value; dkItemsInfo(); dkItemsCommit(); dkRenderPreview();
+  });
+  $('#dkItemsBody').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-del]'); if (!b) return; dkItems.splice(Number(b.dataset.del), 1); dkRenderItems(); dkItemsCommit(); dkRenderPreview();
+  });
+  $('#dkAddItem').addEventListener('click', () => { dkItems.push({ uraian: '', jumlah: 1, satuan: '', harga: 0, ket: '' }); dkRenderItems(); });
+  $('#dkSamakan').addEventListener('click', () => {
+    const t = dkTrx(); if (!t || !dkItems.length) { notify('Isi rincian barang dulu.', 'danger'); return; }
+    const tot = dkItemsTotal(); if (!tot) return;
+    if (tot !== t.nominal && !confirm('Ubah nominal transaksi ' + t.id + ' dari ' + fmtRp(t.nominal) + ' menjadi ' + fmtRp(tot) + '?')) return;
+    t.nominal = tot; save(); renderAll(); notify('Nominal transaksi disamakan dengan total rincian.');
+  });
+  $('#dkList').addEventListener('click', ev => {
+    const a = ev.target.closest('[data-view]'); if (a) { ev.preventDefault(); dkView = a.dataset.view; dkRenderList(); dkRenderPreview(); return; }
+    const g = ev.target.closest('[data-tog]'); const t = dkTrx();
+    if (g && t) { const d = docList(t).find(x => x.key === g.dataset.tog), m = d && masterDocOf(t, d); if (m) { if (t.dok[m.id]) delete t.dok[m.id]; else t.dok[m.id] = true; save(); renderAll(); } }
+  });
+  $('#dkList').addEventListener('change', ev => { const c = ev.target.closest('[data-sel]'); if (c) dkSel[c.dataset.sel] = c.checked; });
+  $('#dkSelAll').addEventListener('click', () => { const t = dkTrx(); if (!t) return; docList(t).forEach(d => { dkSel[d.key] = true; }); dkRenderList(); });
+  $('#dkSelNone').addEventListener('click', () => { const t = dkTrx(); if (!t) return; docList(t).forEach(d => { dkSel[d.key] = false; }); dkRenderList(); });
+  $('#dkCetak').addEventListener('click', dkCetak); $('#dkWord').addEventListener('click', dkWord); $('#dkPdf').addEventListener('click', dkPdf); $('#dkCentang').addEventListener('click', dkCentang);
 }
 
 /* ---------- impor ---------- */
@@ -1113,7 +1785,7 @@ function importWorkbook(wb, mode, report) {
     const pRows = sheetRows(wb, 'Pengaturan', false);
     if (pRows && pRows.length) {
       pRows.forEach(r => { const lab = lc(pick(r, ['kunci'])); const k = Object.keys(SET_LABEL).find(x => lc(SET_LABEL[x]) === lab);
-        if (k) { const v = pick(r, ['nilai']); state.settings[k] = (k === 'tahun' || k === 'batasMeterai') ? (Number(v) || state.settings[k]) : String(v); } });
+        if (k) { const v = pick(r, ['nilai']); state.settings[k] = (NUM_SET.indexOf(k) >= 0) ? (Number(v) || state.settings[k]) : String(v); } });
     }
   }
   applyIncoming(rowsToIncoming(trxRows, detRows), mode, report);
@@ -1194,7 +1866,7 @@ function loadSample() {
 }
 
 /* ---------- render & event ---------- */
-function renderAll() { renderHeader(); fillSelects(); renderDasbor(); renderTrx(); renderMaster(); renderSettings(); }
+function renderAll() { renderHeader(); fillSelects(); renderDasbor(); renderTrx(); renderMaster(); renderSettings(); if ($('#view-dokumen').classList.contains('active')) renderDok(); }
 
 function initEvents() {
   $$('#mainNav .nav-link').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -1205,7 +1877,7 @@ function initEvents() {
   $('#btnTambahTrx').addEventListener('click', () => openTrx(null));
   $('#trxBody').addEventListener('click', ev => {
     const b = ev.target.closest('button[data-act]'); if (!b) return;
-    if (b.dataset.act === 'edit') openTrx(b.dataset.id); else if (b.dataset.act === 'hapus') hapusTrx(b.dataset.id); else if (b.dataset.act === 'cetak') cetakTrx(b.dataset.id);
+    if (b.dataset.act === 'edit') openTrx(b.dataset.id); else if (b.dataset.act === 'hapus') hapusTrx(b.dataset.id); else if (b.dataset.act === 'cetak') cetakTrx(b.dataset.id); else if (b.dataset.act === 'dok') { dkSelect(b.dataset.id); showView('dokumen'); }
   });
   $('#formTrx').addEventListener('submit', saveTrx);
   $('#f_jenis').addEventListener('change', renderDokChecklist);
@@ -1228,6 +1900,7 @@ function initEvents() {
   $('#btnTplDocx').addEventListener('click', () => exportDOCX(true));
   $('#btnTemplate').addEventListener('click', () => exportXLSX(true));
   $('#btnImpor').addEventListener('click', doImport);
+  initDok();
 }
 
 initEvents();
